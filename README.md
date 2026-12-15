@@ -71,3 +71,30 @@ corepack pnpm --filter @pv/web e2e:offline   # instalable; sin red abre el clós
 6. Correr los tres comandos del paso 2.
 
 Las tablas tienen RLS activado y sin políticas: la Data API de Supabase no expone nada con la anon key; todo pasa por `apps/api`.
+
+## Despliegue (una sola vez)
+
+API en Render (`render.yaml`) y web en Vercel (`apps/web/vercel.json`). Ambos despliegan solos con cada push a `main`. Los secretos se escriben en el panel de cada servicio, nunca en el repo.
+
+El orden importa porque cada uno necesita la URL del otro:
+
+1. **Render (API).** New → Blueprint → elegir este repo. Render lee `render.yaml` y pide los secretos:
+   - `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`: los mismos de `apps/api/.env`.
+   - `WEB_ORIGIN`: por ahora `https://pendiente.example` (se cambia en el paso 3).
+   - Al terminar, abrir `https://<servicio>.onrender.com/health` → `{"ok":true}`.
+2. **Vercel (web).** Add New → Project → este repo → **Root Directory: `apps/web`**. Variables de entorno:
+   - `VITE_API_URL`: la URL de Render, con https y sin `/` final.
+   - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`: las de `apps/web/.env`.
+   - `ENABLE_EXPERIMENTAL_COREPACK` = `1`, para que use el pnpm fijado en `package.json`.
+   - Si falta alguna o la API no es https, el build falla a propósito.
+3. **Render → Environment:** `WEB_ORIGIN` = la URL de Vercel (https, sin `/` final). Se redespliega solo. En producción la API no arranca con un origen que no sea https.
+4. **Supabase → Authentication → URL Configuration:**
+   - Site URL = la URL de Vercel.
+   - Redirect URLs: agregar `https://<tu-app>.vercel.app/**` y dejar `http://localhost:5173/**` para desarrollo.
+
+Notas:
+
+- **Plan gratis de Render:** el servicio se duerme tras 15 min sin uso y tarda ~1 min en despertar. La app lo despierta al abrir (consulta a `/health`) y mientras tanto muestra el clóset guardado.
+- **Migraciones:** `prisma migrate deploy` corre en cada build de Render y aplica solo las pendientes.
+- **Vistas previas de Vercel:** las de otras ramas tienen otra URL y el CORS las rechaza. Es a propósito.
+- **Probar producción sin red:** `API_URL=https://… WEB_URL=https://… corepack pnpm --filter @pv/web e2e:offline`.

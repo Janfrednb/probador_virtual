@@ -23,8 +23,10 @@ corepack pnpm install
 cp .env.example apps/api/.env   # deja solo el bloque API
 cp .env.example apps/web/.env   # deja solo el bloque WEB
 
-# 2. Base de datos (proyecto de Supabase creado)
-corepack pnpm --filter @pv/api db:migrate
+# 2. Base de datos, Storage y usuario de prueba (proyecto de Supabase creado, ver abajo)
+corepack pnpm --filter @pv/api db:deploy       # tablas + RLS + índice parcial de Alert
+corepack pnpm --filter @pv/api storage:setup   # buckets privados + prueba de acceso sin firma
+corepack pnpm --filter @pv/api db:seed         # tu usuario (SEED_EMAIL)
 
 # 3. Desarrollo (web en :5173, api en :4000)
 corepack pnpm dev
@@ -37,3 +39,14 @@ corepack pnpm typecheck
 corepack pnpm lint
 corepack pnpm --filter @pv/shared test
 ```
+
+## Proyecto de Supabase (una sola vez)
+
+1. Crear el proyecto en supabase.com (región São Paulo, la más cercana a Colombia). Guardar la contraseña de la base.
+2. **Connect → ORMs → Prisma**: copiar `DATABASE_URL` (pooler, 6543) y `DIRECT_URL` (5432) a `apps/api/.env`.
+3. **Settings → API Keys**: `service_role`/secret → `SUPABASE_SERVICE_ROLE_KEY` (solo API); `anon`/publishable → `VITE_SUPABASE_ANON_KEY` (web). La URL del proyecto va en `SUPABASE_URL` y `VITE_SUPABASE_URL`.
+4. **Authentication → URL Configuration**: Site URL `http://localhost:5173` y agregar la URL de producción cuando exista.
+5. **Authentication → Sign In / Providers**: Email activo (enlace mágico). Google: crear un cliente OAuth en Google Cloud con la URL de callback que muestra Supabase y pegar el Client ID y el Secret.
+6. Correr los tres comandos del paso 2.
+
+Las tablas tienen RLS activado y sin políticas: la Data API de Supabase no expone nada con la anon key; todo pasa por `apps/api`.

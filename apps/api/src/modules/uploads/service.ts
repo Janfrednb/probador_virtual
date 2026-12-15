@@ -12,7 +12,9 @@ import type { StorageClient } from "../../lib/storage.ts";
 
 export const CreateUploadsSchema = z.object({
   bucket: z.enum(UPLOAD_BUCKETS),
-  contentType: z.enum(Object.keys(UPLOAD_CONTENT_TYPES) as [UploadContentType, ...UploadContentType[]]),
+  contentType: z.enum(
+    Object.keys(UPLOAD_CONTENT_TYPES) as [UploadContentType, ...UploadContentType[]],
+  ),
   count: z.number().int().min(1).max(MAX_UPLOADS_PER_REQUEST).default(1),
   /** Firma también la miniatura de cada foto (`{uuid}_t.webp`), para la grilla del inventario. */
   withThumbnails: z.boolean().default(false),

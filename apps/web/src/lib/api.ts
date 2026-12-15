@@ -24,8 +24,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     },
   });
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
-    throw new ApiError(res.status, body?.error?.code ?? "http", body?.error?.message ?? res.statusText);
+    const body = (await res.json().catch(() => null)) as {
+      error?: { code: string; message: string };
+    } | null;
+    throw new ApiError(
+      res.status,
+      body?.error?.code ?? "http",
+      body?.error?.message ?? res.statusText,
+    );
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

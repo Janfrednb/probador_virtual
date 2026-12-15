@@ -17,14 +17,21 @@ interface SectionProps {
   set: <K extends keyof Draft>(key: K, value: Draft[K]) => void;
 }
 
-const input = "w-full rounded-xl bg-arena px-3 py-3 text-base focus:ring-2 focus:ring-camel focus:outline-none";
+const input =
+  "w-full rounded-xl bg-arena px-3 py-3 text-base focus:ring-2 focus:ring-camel focus:outline-none";
 
 export function BasicsSection({ draft, set }: SectionProps) {
   const budget = draft.monthlyBudgetCop.replace(/\D/g, "");
   return (
     <div className="space-y-4">
       <Field label="¿Cómo te llamamos?">
-        <input className={input} value={draft.displayName} onChange={(e) => set("displayName", e.target.value)} maxLength={60} autoComplete="given-name" />
+        <input
+          className={input}
+          value={draft.displayName}
+          onChange={(e) => set("displayName", e.target.value)}
+          maxLength={60}
+          autoComplete="given-name"
+        />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Estatura (cm)">
@@ -37,7 +44,13 @@ export function BasicsSection({ draft, set }: SectionProps) {
           />
         </Field>
         <Field label="Ciudad">
-          <input className={input} value={draft.city} onChange={(e) => set("city", e.target.value)} maxLength={80} autoComplete="address-level2" />
+          <input
+            className={input}
+            value={draft.city}
+            onChange={(e) => set("city", e.target.value)}
+            maxLength={80}
+            autoComplete="address-level2"
+          />
         </Field>
       </div>
       <div>
@@ -63,7 +76,10 @@ export function BasicsSection({ draft, set }: SectionProps) {
           ))}
         </div>
       </div>
-      <Field label="Presupuesto mensual para ropa (COP)" hint="Las compras sugeridas nunca lo superan.">
+      <Field
+        label="Presupuesto mensual para ropa (COP)"
+        hint="Las compras sugeridas nunca lo superan."
+      >
         <input
           className={input}
           inputMode="numeric"
@@ -80,20 +96,38 @@ export function WeekSection({ draft, set }: SectionProps) {
   const total = Object.values(draft.weeklyOccasions).reduce((a, b) => a + b, 0);
   return (
     <div>
-      <p className="text-sm opacity-70">¿Cuántos días a la semana tienes cada tipo de plan? Una aproximación basta.</p>
+      <p className="text-sm opacity-70">
+        ¿Cuántos días a la semana tienes cada tipo de plan? Una aproximación basta.
+      </p>
       <ul className="mt-4 divide-y divide-arena rounded-2xl bg-white/50">
         {OCCASIONS.map((o) => {
           const n = draft.weeklyOccasions[o];
-          const change = (d: number) => set("weeklyOccasions", { ...draft.weeklyOccasions, [o]: Math.min(7, Math.max(0, n + d)) });
+          const change = (d: number) =>
+            set("weeklyOccasions", {
+              ...draft.weeklyOccasions,
+              [o]: Math.min(7, Math.max(0, n + d)),
+            });
           return (
             <li key={o} className="flex items-center justify-between px-4 py-2.5">
               <span className="text-sm">{OCCASION_LABELS[o]}</span>
               <div className="flex items-center gap-3">
-                <StepButton onClick={() => change(-1)} disabled={n === 0} label={`Menos ${OCCASION_LABELS[o]}`}>
+                <StepButton
+                  onClick={() => change(-1)}
+                  disabled={n === 0}
+                  label={`Menos ${OCCASION_LABELS[o]}`}
+                >
                   −
                 </StepButton>
-                <span className={`w-4 text-center text-base tabular-nums ${n ? "font-semibold" : "opacity-40"}`}>{n}</span>
-                <StepButton onClick={() => change(1)} disabled={n === 7} label={`Más ${OCCASION_LABELS[o]}`}>
+                <span
+                  className={`w-4 text-center text-base tabular-nums ${n ? "font-semibold" : "opacity-40"}`}
+                >
+                  {n}
+                </span>
+                <StepButton
+                  onClick={() => change(1)}
+                  disabled={n === 7}
+                  label={`Más ${OCCASION_LABELS[o]}`}
+                >
                   +
                 </StepButton>
               </div>
@@ -173,7 +207,12 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function StepButton(props: { onClick: () => void; disabled: boolean; label: string; children: ReactNode }) {
+function StepButton(props: {
+  onClick: () => void;
+  disabled: boolean;
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -201,9 +240,13 @@ function ChipPicker(props: {
 }) {
   const [custom, setCustom] = useState("");
   const has = (s: string) => props.value.some((v) => same(v, s));
-  const toggle = (s: string) => props.onChange(has(s) ? props.value.filter((v) => !same(v, s)) : [...props.value, s]);
+  const toggle = (s: string) =>
+    props.onChange(has(s) ? props.value.filter((v) => !same(v, s)) : [...props.value, s]);
   const extra = props.value.filter((v) => !props.suggestions.some((s) => same(s, v)));
-  const shown = [...props.suggestions.filter((s) => !props.blocked?.some((b) => same(b, s))), ...extra];
+  const shown = [
+    ...props.suggestions.filter((s) => !props.blocked?.some((b) => same(b, s))),
+    ...extra,
+  ];
   const add = () => {
     const v = custom.trim();
     if (v && !has(v)) props.onChange([...props.value, v]);
@@ -242,7 +285,11 @@ function ChipPicker(props: {
           }}
         />
         {custom.trim() && (
-          <button type="button" onClick={add} className="rounded-full bg-carbon px-3 text-sm text-hueso">
+          <button
+            type="button"
+            onClick={add}
+            className="rounded-full bg-carbon px-3 text-sm text-hueso"
+          >
             Agregar
           </button>
         )}
@@ -263,7 +310,8 @@ function ListEditor(props: {
   const [text, setText] = useState("");
   const add = (raw: string) => {
     const v = raw.trim();
-    if (v && !props.value.some((x) => same(x, v)) && props.value.length < 20) props.onChange([...props.value, v]);
+    if (v && !props.value.some((x) => same(x, v)) && props.value.length < 20)
+      props.onChange([...props.value, v]);
   };
   const unusedExamples = props.examples?.filter((e) => !props.value.some((v) => same(v, e))) ?? [];
 
@@ -274,7 +322,10 @@ function ListEditor(props: {
       {props.value.length > 0 && (
         <ul className="mb-2 space-y-1.5">
           {props.value.map((v, i) => (
-            <li key={`${i}-${v}`} className="flex items-start gap-2 rounded-xl bg-white/60 px-3 py-2 text-sm">
+            <li
+              key={`${i}-${v}`}
+              className="flex items-start gap-2 rounded-xl bg-white/60 px-3 py-2 text-sm"
+            >
               <span className="flex-1 break-words">{v}</span>
               <button
                 type="button"
@@ -303,14 +354,23 @@ function ListEditor(props: {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <button type="submit" disabled={!text.trim()} className="rounded-xl bg-carbon px-3 text-sm text-hueso disabled:opacity-30">
+        <button
+          type="submit"
+          disabled={!text.trim()}
+          className="rounded-xl bg-carbon px-3 text-sm text-hueso disabled:opacity-30"
+        >
           Agregar
         </button>
       </form>
       {unusedExamples.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {unusedExamples.map((e) => (
-            <button key={e} type="button" onClick={() => add(e)} className="rounded-full border border-arena px-2.5 py-1 text-xs opacity-80">
+            <button
+              key={e}
+              type="button"
+              onClick={() => add(e)}
+              className="rounded-full border border-arena px-2.5 py-1 text-xs opacity-80"
+            >
               + {e}
             </button>
           ))}

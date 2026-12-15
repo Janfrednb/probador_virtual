@@ -21,7 +21,10 @@ declare global {
  * - Proyectos con llaves de firma asimétricas: se valida contra el JWKS público del proyecto.
  * - Proyectos con el secreto heredado (HS256): se valida con SUPABASE_JWT_SECRET.
  */
-export function createAuthMiddleware(opts: { supabaseUrl: string; jwtSecret?: string }): RequestHandler {
+export function createAuthMiddleware(opts: {
+  supabaseUrl: string;
+  jwtSecret?: string;
+}): RequestHandler {
   const issuer = `${opts.supabaseUrl.replace(/\/$/, "")}/auth/v1`;
   const jwks = createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`));
   const secret = opts.jwtSecret ? new TextEncoder().encode(opts.jwtSecret) : undefined;

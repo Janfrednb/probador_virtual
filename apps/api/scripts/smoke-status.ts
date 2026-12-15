@@ -8,6 +8,7 @@ import type { AddressInfo } from "node:net";
 import { PrismaClient } from "@prisma/client";
 import { loadEnv } from "../src/config/env.ts";
 import { createApp } from "../src/app.ts";
+import { giveConsent } from "./lib/consent.ts";
 import { adminConfigFromEnv, adminFetch, expectOk } from "./lib/supabaseAdmin.ts";
 
 const cfg = adminConfigFromEnv();
@@ -54,6 +55,7 @@ try {
     }),
     "verificar enlace",
   )) as { access_token: string };
+  await giveConsent(API, jwt);
 
   const call = async (method: string, path: string, body?: unknown) => {
     const res = await fetch(`${API}${path}`, {

@@ -11,7 +11,11 @@ const TIMERS = [0, 3, 10] as const;
  * Si el navegador no da acceso a la cámara, ofrece elegir una foto de la galería.
  * Devuelve la foto con onCapture; la compresión y la subida las hace quien la llama.
  */
-export function CameraCapture(props: { type: BodyPhotoType; onCapture: (file: File) => void; onCancel: () => void }) {
+export function CameraCapture(props: {
+  type: BodyPhotoType;
+  onCapture: (file: File) => void;
+  onCancel: () => void;
+}) {
   const guide = PHOTO_GUIDE[props.type];
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -32,7 +36,10 @@ export function CameraCapture(props: { type: BodyPhotoType; onCapture: (file: Fi
     let cancelled = false;
     if (unsupported) return;
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: facing, width: { ideal: 1440 }, height: { ideal: 1920 } }, audio: false })
+      .getUserMedia({
+        video: { facingMode: facing, width: { ideal: 1440 }, height: { ideal: 1920 } },
+        audio: false,
+      })
       .then((s) => {
         if (cancelled) return s.getTracks().forEach((t) => t.stop());
         stream = s;
@@ -100,10 +107,16 @@ export function CameraCapture(props: { type: BodyPhotoType; onCapture: (file: Fi
       <Screen>
         <img src={shot.url} alt="" className="absolute inset-0 h-full w-full object-contain" />
         <Bar>
-          <button onClick={() => setShot(undefined)} className="flex-1 rounded-full bg-white/15 py-3.5 text-sm text-white">
+          <button
+            onClick={() => setShot(undefined)}
+            className="flex-1 rounded-full bg-white/15 py-3.5 text-sm text-white"
+          >
             Repetir
           </button>
-          <button onClick={() => props.onCapture(shot.file)} className="flex-1 rounded-full bg-hueso py-3.5 text-sm font-medium text-carbon">
+          <button
+            onClick={() => props.onCapture(shot.file)}
+            className="flex-1 rounded-full bg-hueso py-3.5 text-sm font-medium text-carbon"
+          >
             Usar esta
           </button>
         </Bar>
@@ -119,10 +132,16 @@ export function CameraCapture(props: { type: BodyPhotoType; onCapture: (file: Fi
         muted
         className={`absolute inset-0 h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`}
       />
-      <Silhouette type={props.type} className="pointer-events-none absolute inset-x-0 top-[8%] bottom-[18%] m-auto h-[74%] w-full" />
+      <Silhouette
+        type={props.type}
+        className="pointer-events-none absolute inset-x-0 top-[8%] bottom-[18%] m-auto h-[74%] w-full"
+      />
 
       <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pt-[calc(1rem+env(safe-area-inset-top))]">
-        <button onClick={props.onCancel} className="rounded-full bg-black/45 px-3 py-1.5 text-sm text-white">
+        <button
+          onClick={props.onCancel}
+          className="rounded-full bg-black/45 px-3 py-1.5 text-sm text-white"
+        >
           ✕ Cerrar
         </button>
         <div className="text-right text-white drop-shadow">
@@ -150,7 +169,10 @@ export function CameraCapture(props: { type: BodyPhotoType; onCapture: (file: Fi
       {shownError && (
         <div className="absolute inset-x-6 top-1/3 rounded-2xl bg-hueso p-4 text-center text-sm text-carbon">
           <p>{shownError}</p>
-          <button onClick={() => fileRef.current?.click()} className="mt-3 rounded-full bg-carbon px-4 py-2 text-hueso">
+          <button
+            onClick={() => fileRef.current?.click()}
+            className="mt-3 rounded-full bg-carbon px-4 py-2 text-hueso"
+          >
             Elegir una foto
           </button>
         </div>
@@ -175,10 +197,16 @@ export function CameraCapture(props: { type: BodyPhotoType; onCapture: (file: Fi
           aria-label={countdown !== undefined ? "Cancelar" : "Tomar foto"}
           className="mx-auto grid h-18 w-18 place-items-center rounded-full border-4 border-white disabled:opacity-40"
         >
-          <span className={`block rounded-full ${countdown !== undefined ? "h-6 w-6 rounded-sm bg-terracota" : "h-14 w-14 bg-white"}`} />
+          <span
+            className={`block rounded-full ${countdown !== undefined ? "h-6 w-6 rounded-sm bg-terracota" : "h-14 w-14 bg-white"}`}
+          />
         </button>
         <div className="flex w-20 flex-col items-end gap-2">
-          <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="text-xs text-white underline" disabled={countdown !== undefined}>
+          <button
+            onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
+            className="text-xs text-white underline"
+            disabled={countdown !== undefined}
+          >
             Girar cámara
           </button>
           <button onClick={() => fileRef.current?.click()} className="text-xs text-white underline">

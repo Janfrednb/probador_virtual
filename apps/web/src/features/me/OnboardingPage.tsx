@@ -1,7 +1,14 @@
 import { useState, type ComponentType } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { BasicsSection, RulesSection, TastesSection, WeekSection } from "./sections.tsx";
-import { draftFromMe, patchFromDraft, useMe, useUpdateMe, type Draft, type DraftKey } from "./me.ts";
+import {
+  draftFromMe,
+  patchFromDraft,
+  useMe,
+  useUpdateMe,
+  type Draft,
+  type DraftKey,
+} from "./me.ts";
 
 interface Step {
   title: string;
@@ -89,16 +96,28 @@ function Wizard({ initial }: { initial: Draft }) {
         <step.Section draft={draft} set={set} />
       </div>
 
-      {update.isError && <p className="mt-4 text-sm text-terracota">No se pudo guardar: {update.error.message}</p>}
+      {update.isError && (
+        <p className="mt-4 text-sm text-terracota">No se pudo guardar: {update.error.message}</p>
+      )}
 
       <div className="mt-8 flex items-center gap-3">
         {i > 0 && (
-          <button type="button" onClick={() => setI(i - 1)} className="rounded-full bg-arena px-5 py-3.5 text-sm" disabled={update.isPending}>
+          <button
+            type="button"
+            onClick={() => setI(i - 1)}
+            className="rounded-full bg-arena px-5 py-3.5 text-sm"
+            disabled={update.isPending}
+          >
             Atrás
           </button>
         )}
         {step.optional && (
-          <button type="button" onClick={() => next(false)} disabled={update.isPending} className="px-2 py-3.5 text-sm underline opacity-60">
+          <button
+            type="button"
+            onClick={() => next(false)}
+            disabled={update.isPending}
+            className="px-2 py-3.5 text-sm underline opacity-60"
+          >
             Saltar
           </button>
         )}

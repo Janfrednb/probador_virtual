@@ -2,7 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { BODY_PHOTO_TYPES, type BodyPhotoType } from "@pv/shared";
 import { CameraCapture } from "./CameraCapture.tsx";
-import { PHOTO_GUIDE, useBodyPhotos, useDeleteBodyPhoto, useSaveBodyPhoto, type BodyPhoto } from "./bodyPhotos.ts";
+import {
+  PHOTO_GUIDE,
+  useBodyPhotos,
+  useDeleteBodyPhoto,
+  useSaveBodyPhoto,
+  type BodyPhoto,
+} from "./bodyPhotos.ts";
 import { Silhouette } from "./Silhouette.tsx";
 
 /** Mis fotos (1.8): las 4 fotos de cuerpo y cara, cada una se toma, reemplaza o borra. */
@@ -20,17 +26,20 @@ export function BodyPhotosPage() {
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Mis fotos</h1>
       <p className="mt-1 text-sm opacity-60">
-        Con estas fotos se arma tu perfil de estilo (proporciones, colores que te favorecen) y, más adelante, el probador.
-        Son privadas: solo tú las ves.
+        Con estas fotos se arma tu perfil de estilo (proporciones, colores que te favorecen) y, más
+        adelante, el probador. Son privadas: solo tú las ves.
       </p>
       {photos.data && (
         <p className="mt-3 text-sm">
-          <span className="font-semibold">{done} de 4</span> {done === 4 ? "· ¡completas!" : "listas"}
+          <span className="font-semibold">{done} de 4</span>{" "}
+          {done === 4 ? "· ¡completas!" : "listas"}
         </p>
       )}
 
       {save.isError && (
-        <p className="mt-3 rounded-xl bg-terracota/10 p-3 text-sm text-terracota">No se pudo guardar la foto: {save.error.message}</p>
+        <p className="mt-3 rounded-xl bg-terracota/10 p-3 text-sm text-terracota">
+          No se pudo guardar la foto: {save.error.message}
+        </p>
       )}
 
       {photos.isPending ? (
@@ -65,7 +74,12 @@ export function BodyPhotosPage() {
   );
 }
 
-function PhotoCard(props: { type: BodyPhotoType; photo?: BodyPhoto; saving: boolean; onTake: () => void }) {
+function PhotoCard(props: {
+  type: BodyPhotoType;
+  photo?: BodyPhoto;
+  saving: boolean;
+  onTake: () => void;
+}) {
   const guide = PHOTO_GUIDE[props.type];
   const del = useDeleteBodyPhoto();
   const [confirming, setConfirming] = useState(false);
@@ -73,17 +87,25 @@ function PhotoCard(props: { type: BodyPhotoType; photo?: BodyPhoto; saving: bool
 
   return (
     <li className="overflow-hidden rounded-2xl bg-arena">
-      <button onClick={props.onTake} disabled={props.saving} className="relative block aspect-[3/4] w-full bg-carbon/80">
+      <button
+        onClick={props.onTake}
+        disabled={props.saving}
+        className="relative block aspect-[3/4] w-full bg-carbon/80"
+      >
         {photo?.url ? (
           <img src={photo.url} alt={guide.title} className="h-full w-full object-cover" />
         ) : (
           <Silhouette type={props.type} className="h-full w-full p-3" />
         )}
         {props.saving && (
-          <span className="absolute inset-0 grid place-items-center bg-black/50 text-sm text-white">Guardando…</span>
+          <span className="absolute inset-0 grid place-items-center bg-black/50 text-sm text-white">
+            Guardando…
+          </span>
         )}
         {!photo && !props.saving && (
-          <span className="absolute inset-x-0 bottom-2 text-center text-xs font-medium text-white">Tomar foto</span>
+          <span className="absolute inset-x-0 bottom-2 text-center text-xs font-medium text-white">
+            Tomar foto
+          </span>
         )}
       </button>
       <div className="px-3 py-2">

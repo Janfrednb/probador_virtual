@@ -6,8 +6,15 @@ import type { BodyPhotoType } from "@pv/shared";
  */
 export function Silhouette({ type, className = "" }: { type: BodyPhotoType; className?: string }) {
   return (
-    <svg viewBox="0 0 100 160" preserveAspectRatio="xMidYMid meet" className={className} aria-hidden>
-      <g fill="white" opacity="0.28">{SHAPES[type]}</g>
+    <svg
+      viewBox="0 0 100 160"
+      preserveAspectRatio="xMidYMid meet"
+      className={className}
+      aria-hidden
+    >
+      <g fill="white" opacity="0.28">
+        {SHAPES[type]}
+      </g>
       <g stroke="white" strokeWidth="0.5" strokeDasharray="2 2" opacity="0.8" fill="none">
         {GUIDES[type]}
       </g>

@@ -65,14 +65,12 @@ export function AddGarmentsPage() {
     } else {
       setNotice(undefined);
     }
-    const next = files
-      .slice(0, Math.max(room, 0))
-      .map((file): Item => ({
-        id: crypto.randomUUID(),
-        file,
-        preview: URL.createObjectURL(file),
-        status: "pending",
-      }));
+    const next = files.slice(0, Math.max(room, 0)).map((file): Item => ({
+      id: crypto.randomUUID(),
+      file,
+      preview: URL.createObjectURL(file),
+      status: "pending",
+    }));
     setItems((prev) => [...prev, ...next]);
   }
 

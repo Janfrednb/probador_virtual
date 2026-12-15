@@ -12,7 +12,10 @@ function fakeStorage() {
   const storage: StorageClient = {
     async createSignedUpload(storagePath) {
       signed.push(storagePath);
-      return { signedUploadUrl: `https://x.supabase.co/storage/v1/object/upload/sign/${storagePath}?token=t`, token: "t" };
+      return {
+        signedUploadUrl: `https://x.supabase.co/storage/v1/object/upload/sign/${storagePath}?token=t`,
+        token: "t",
+      };
     },
     async createSignedReadUrl() {
       throw new Error("no usado");
@@ -26,13 +29,19 @@ function fakeStorage() {
     async deleteObjects() {
       throw new Error("no usado");
     },
+    async listUserObjects() {
+      throw new Error("no usado");
+    },
   };
   return { storage, signed };
 }
 
 test("firma una ruta propia por defecto", async () => {
   const { storage, signed } = fakeStorage();
-  const [u, ...rest] = await createUploadTargets(storage, ME, { bucket: "garments", contentType: "image/webp" });
+  const [u, ...rest] = await createUploadTargets(storage, ME, {
+    bucket: "garments",
+    contentType: "image/webp",
+  });
   assert.equal(rest.length, 0);
   assert.ok(u);
   assert.ok(isOwnedStoragePath(u.storagePath, ME, "garments"), u.storagePath);
@@ -42,10 +51,16 @@ test("firma una ruta propia por defecto", async () => {
 
 test("un lote de 20 da 20 rutas distintas, todas del usuario", async () => {
   const { storage } = fakeStorage();
-  const ups = await createUploadTargets(storage, ME, { bucket: "garments", contentType: "image/jpeg", count: 20 });
+  const ups = await createUploadTargets(storage, ME, {
+    bucket: "garments",
+    contentType: "image/jpeg",
+    count: 20,
+  });
   assert.equal(ups.length, 20);
   assert.equal(new Set(ups.map((u) => u.storagePath)).size, 20);
-  assert.ok(ups.every((u) => isOwnedStoragePath(u.storagePath, ME) && u.storagePath.endsWith(".jpg")));
+  assert.ok(
+    ups.every((u) => isOwnedStoragePath(u.storagePath, ME) && u.storagePath.endsWith(".jpg")),
+  );
 });
 
 test("rechaza bucket no permitido, tipo no permitido, lotes fuera de rango y rutas del cliente", async () => {

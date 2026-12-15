@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
+import { PrivacySection } from "./PrivacySection.tsx";
 import { supabase } from "../../lib/supabase.ts";
 import { BasicsSection, RulesSection, TastesSection, WeekSection } from "./sections.tsx";
 import {
@@ -61,7 +62,10 @@ export function ProfilePage() {
       ) : me.isError ? (
         <p className="mt-6 text-sm text-terracota">Sin conexión con la API.</p>
       ) : (
-        <Editor key={me.data.id} initial={draftFromMe(me.data)} />
+        <>
+          <Editor key={me.data.id} initial={draftFromMe(me.data)} />
+          <PrivacySection me={me.data} />
+        </>
       )}
       <button
         onClick={() => supabase.auth.signOut()}

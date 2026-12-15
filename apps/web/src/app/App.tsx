@@ -9,7 +9,8 @@ import { GarmentPage } from "../features/closet/GarmentPage.tsx";
 import { ArchivedPage } from "../features/closet/ArchivedPage.tsx";
 import { OnboardingPage } from "../features/me/OnboardingPage.tsx";
 import { ProfilePage } from "../features/me/ProfilePage.tsx";
-import { RequireOnboarding } from "../features/me/RequireOnboarding.tsx";
+import { RequireConsent, RequireOnboarding } from "../features/me/RequireOnboarding.tsx";
+import { ConsentPage } from "../features/me/ConsentPage.tsx";
 import { BodyPhotosPage } from "../features/photos/BodyPhotosPage.tsx";
 import { StylePage } from "../features/style/StylePage.tsx";
 
@@ -30,7 +31,15 @@ export function App() {
         <Routes>
           {session ? (
             <>
-              <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/consent" element={<ConsentPage />} />
+              <Route
+                path="/onboarding"
+                element={
+                  <RequireConsent>
+                    <OnboardingPage />
+                  </RequireConsent>
+                }
+              />
               <Route
                 path="/closet"
                 element={

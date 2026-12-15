@@ -92,3 +92,17 @@ export const RULE_EXAMPLES = [
   "Nada ajustado en las piernas",
   "Una sola prenda protagonista",
 ] as const;
+
+/** Versión del texto de consentimiento. Si cambia lo que se hace con los datos, se sube y se vuelve a pedir. */
+export const CONSENT_VERSION = 1;
+
+/** POST /v1/me/consent: el servicio es obligatorio para usar la app; investigación es aparte y opcional. */
+export const ConsentSchema = z
+  .object({
+    service: z.literal(true, "Necesitas aceptar para usar la app"),
+    research: z.boolean().default(false),
+  })
+  .strict();
+
+/** DELETE /v1/me/data exige escribir esta palabra: evita borrados accidentales. */
+export const DELETE_CONFIRM_WORD = "BORRAR";

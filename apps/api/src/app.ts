@@ -4,21 +4,20 @@ import helmet from "helmet";
 import compression from "compression";
 import type { Env } from "./config/env.ts";
 import { createAuthMiddleware } from "./middleware/auth.ts";
-import { loadUser } from "./middleware/loadUser.ts";
+import { createLoadUser } from "./middleware/loadUser.ts";
 import { errorHandler } from "./middleware/errorHandler.ts";
-import { meRouter } from "./modules/me/router.ts";
+import { createMeRouter, requireConsent } from "./modules/me/router.ts";
 import { createUploadsRouter } from "./modules/uploads/router.ts";
 import { createGarmentsRouter } from "./modules/garments/router.ts";
 import { createBodyPhotosRouter } from "./modules/body-photos/router.ts";
 import { profileRouter } from "./modules/profile/router.ts";
 import { createSupabaseStorage, type StorageClient } from "./lib/storage.ts";
+import { createAuthAdmin, type AuthAdmin } from "./lib/authAdmin.ts";
 
-export function createApp(
-  env: Env,
-  deps: { storage?: StorageClient } = {},
-) {
-  const storage =
-    deps.storage ?? createSupabaseStorage({ supabaseUrl: env.SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY });
+export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?: AuthAdmin } = {}) {
+  const supabase = { supabaseUrl: env.SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY };
+  const storage = deps.storage ?? createSupabaseStorage(supabase);
+  const authAdmin = deps.authAdmin ?? createAuthAdmin(supabase);
   const app = express();
   app.disable("x-powered-by");
   app.use(helmet());
@@ -31,10 +30,13 @@ export function createApp(
   });
 
   const v1 = express.Router();
-  v1.use(createAuthMiddleware({ supabaseUrl: env.SUPABASE_URL, jwtSecret: env.SUPABASE_JWT_SECRET }));
-  v1.use(loadUser);
-  v1.use("/me", meRouter);
-  v1.use("/uploads", createUploadsRouter(storage));
+  v1.use(
+    createAuthMiddleware({ supabaseUrl: env.SUPABASE_URL, jwtSecret: env.SUPABASE_JWT_SECRET }),
+  );
+  v1.use(createLoadUser(authAdmin));
+  v1.use("/me", createMeRouter({ storage, authAdmin }));
+  // Toda foto entra por aquí: sin consentimiento no se recibe ningún dato nuevo (1.14).
+  v1.use("/uploads", requireConsent, createUploadsRouter(storage));
   v1.use("/garments", createGarmentsRouter(storage));
   v1.use("/body-photos", createBodyPhotosRouter(storage));
   v1.use("/profile", profileRouter);

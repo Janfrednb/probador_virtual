@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { OCCASIONS, type MeUpdate, type Occasion } from "@pv/shared";
+import { DELETE_CONFIRM_WORD, OCCASIONS, type MeUpdate, type Occasion } from "@pv/shared";
 import { api } from "../../lib/api.ts";
 
 export interface Me {
@@ -16,6 +16,7 @@ export interface Me {
   preferredStores: string[];
   declaredRules: string[];
   onboardedAt: string | null;
+  consent: { service: boolean; serviceAt: string | null; research: boolean; version: number };
 }
 
 export const ME_KEY = ["me"] as const;
@@ -27,8 +28,33 @@ export function useMe() {
 export function useUpdateMe() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (patch: MeUpdate) => api<Me>("/v1/me", { method: "PATCH", body: JSON.stringify(patch) }),
+    mutationFn: (patch: MeUpdate) =>
+      api<Me>("/v1/me", { method: "PATCH", body: JSON.stringify(patch) }),
     onSuccess: (me) => queryClient.setQueryData(ME_KEY, me),
+  });
+}
+
+/** Acepta el uso para el servicio; `research` es aparte y se puede cambiar después. */
+export function useGiveConsent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (research: boolean) =>
+      api<Me>("/v1/me/consent", {
+        method: "POST",
+        body: JSON.stringify({ service: true, research }),
+      }),
+    onSuccess: (me) => queryClient.setQueryData(ME_KEY, me),
+  });
+}
+
+/** Borra cuenta, fotos y prendas. Quien llama cierra la sesión y limpia la caché. */
+export function useDeleteAll() {
+  return useMutation({
+    mutationFn: () =>
+      api<{ deleted: true; objects: number }>("/v1/me/data", {
+        method: "DELETE",
+        body: JSON.stringify({ confirm: DELETE_CONFIRM_WORD }),
+      }),
   });
 }
 
@@ -53,10 +79,16 @@ export function draftFromMe(me: Me): Draft {
   return {
     displayName: me.displayName ?? "",
     heightCm: me.heightCm ? String(me.heightCm) : "",
-    sizes: { top: me.sizes?.top ?? "", bottom: me.sizes?.bottom ?? "", shoes: me.sizes?.shoes ?? "" },
+    sizes: {
+      top: me.sizes?.top ?? "",
+      bottom: me.sizes?.bottom ?? "",
+      shoes: me.sizes?.shoes ?? "",
+    },
     monthlyBudgetCop: String(me.monthlyBudgetCop),
     city: me.city,
-    weeklyOccasions: Object.fromEntries(OCCASIONS.map((o) => [o, me.weeklyOccasions?.[o] ?? 0])) as Record<Occasion, number>,
+    weeklyOccasions: Object.fromEntries(
+      OCCASIONS.map((o) => [o, me.weeklyOccasions?.[o] ?? 0]),
+    ) as Record<Occasion, number>,
     stylesLiked: me.stylesLiked,
     stylesDisliked: me.stylesDisliked,
     references: me.references,
@@ -79,7 +111,9 @@ export function patchFromDraft(d: Draft, keys: readonly DraftKey[]): MeUpdate {
         p.monthlyBudgetCop = Number(digits(d.monthlyBudgetCop) || 0);
         break;
       case "weeklyOccasions":
-        p.weeklyOccasions = Object.fromEntries(Object.entries(d.weeklyOccasions).filter(([, n]) => n > 0));
+        p.weeklyOccasions = Object.fromEntries(
+          Object.entries(d.weeklyOccasions).filter(([, n]) => n > 0),
+        );
         break;
       default:
         (p as Record<string, unknown>)[k] = d[k];
@@ -88,4 +122,8 @@ export function patchFromDraft(d: Draft, keys: readonly DraftKey[]): MeUpdate {
   return p;
 }
 
-export const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+export const cop = new Intl.NumberFormat("es-CO", {
+  style: "currency",
+  currency: "COP",
+  maximumFractionDigits: 0,
+});

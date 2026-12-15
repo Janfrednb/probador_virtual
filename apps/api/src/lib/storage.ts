@@ -15,10 +15,15 @@ export interface StorageClient {
   objectExists(storagePath: string): Promise<boolean>;
   /** Borra objetos (rutas completas `bucket/userId/...`). Los que no existen se ignoran. */
   deleteObjects(storagePaths: string[]): Promise<void>;
+  /** Todos los objetos de un usuario en un bucket (`bucket/userId/...`), recorriendo páginas. */
+  listUserObjects(bucket: string, userId: string): Promise<string[]>;
 }
 
 /** Cliente de Supabase Storage con la service key. Solo firma rutas `bucket/userId/uuid.ext`. */
-export function createSupabaseStorage(opts: { supabaseUrl: string; serviceKey: string }): StorageClient {
+export function createSupabaseStorage(opts: {
+  supabaseUrl: string;
+  serviceKey: string;
+}): StorageClient {
   const base = `${opts.supabaseUrl.replace(/\/$/, "")}/storage/v1`;
   const headers = {
     apikey: opts.serviceKey,
@@ -33,7 +38,11 @@ export function createSupabaseStorage(opts: { supabaseUrl: string; serviceKey: s
   }
 
   async function post<T>(path: string, body: unknown): Promise<T> {
-    const res = await fetch(`${base}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+    const res = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
     if (!res.ok) throw new Error(`Storage ${path}: HTTP ${res.status} ${await res.text()}`);
     return (await res.json()) as T;
   }
@@ -41,7 +50,10 @@ export function createSupabaseStorage(opts: { supabaseUrl: string; serviceKey: s
   return {
     async createSignedUpload(storagePath) {
       const { bucket, objectPath } = split(storagePath);
-      const { url } = await post<{ url: string }>(`/object/upload/sign/${bucket}/${objectPath}`, {});
+      const { url } = await post<{ url: string }>(
+        `/object/upload/sign/${bucket}/${objectPath}`,
+        {},
+      );
       const token = new URL(url, "http://x").searchParams.get("token");
       if (!token) throw new Error("Storage no devolvió token de subida");
       return { signedUploadUrl: `${base}${url}`, token };
@@ -49,9 +61,12 @@ export function createSupabaseStorage(opts: { supabaseUrl: string; serviceKey: s
 
     async createSignedReadUrl(storagePath, expiresInSec) {
       const { bucket, objectPath } = split(storagePath);
-      const { signedURL } = await post<{ signedURL: string }>(`/object/sign/${bucket}/${objectPath}`, {
-        expiresIn: expiresInSec,
-      });
+      const { signedURL } = await post<{ signedURL: string }>(
+        `/object/sign/${bucket}/${objectPath}`,
+        {
+          expiresIn: expiresInSec,
+        },
+      );
       return `${base}${signedURL}`;
     },
 
@@ -64,12 +79,12 @@ export function createSupabaseStorage(opts: { supabaseUrl: string; serviceKey: s
       const out = new Map<string, string>();
       await Promise.all(
         [...byBucket].map(async ([bucket, paths]) => {
-          const rows = await post<{ path: string | null; signedURL: string | null; error: string | null }[]>(
-            `/object/sign/${bucket}`,
-            { expiresIn: expiresInSec, paths },
-          );
+          const rows = await post<
+            { path: string | null; signedURL: string | null; error: string | null }[]
+          >(`/object/sign/${bucket}`, { expiresIn: expiresInSec, paths });
           for (const r of rows) {
-            if (r.path && r.signedURL && !r.error) out.set(`${bucket}/${r.path}`, `${base}${r.signedURL}`);
+            if (r.path && r.signedURL && !r.error)
+              out.set(`${bucket}/${r.path}`, `${base}${r.signedURL}`);
           }
         }),
       );
@@ -97,9 +112,30 @@ export function createSupabaseStorage(opts: { supabaseUrl: string; serviceKey: s
             headers,
             body: JSON.stringify({ prefixes }),
           });
-          if (!res.ok) throw new Error(`Storage delete ${bucket}: HTTP ${res.status} ${await res.text()}`);
+          if (!res.ok)
+            throw new Error(`Storage delete ${bucket}: HTTP ${res.status} ${await res.text()}`);
         }),
       );
+    },
+
+    async listUserObjects(bucket, userId) {
+      const out: string[] = [];
+      const limit = 1000;
+      for (let offset = 0; ; offset += limit) {
+        const rows = await post<{ name: string; id: string | null }[]>(`/object/list/${bucket}`, {
+          prefix: `${userId}/`,
+          limit,
+          offset,
+          sortBy: { column: "name", order: "asc" },
+        });
+        // id null = "carpeta"; las rutas de la app no tienen subcarpetas, pero por si acaso no se ignoran en silencio.
+        for (const r of rows) {
+          if (r.id === null)
+            throw new Error(`Subcarpeta inesperada en ${bucket}/${userId}/${r.name}`);
+          out.push(`${bucket}/${userId}/${r.name}`);
+        }
+        if (rows.length < limit) return out;
+      }
     },
   };
 }

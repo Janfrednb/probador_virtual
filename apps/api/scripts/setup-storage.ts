@@ -31,10 +31,16 @@ async function ensureBucket(cfg: AdminConfig, b: (typeof BUCKETS)[number]): Prom
   });
   const existing = await adminFetch(cfg, `/storage/v1/bucket/${b.id}`);
   if (existing.ok) {
-    await expectOk(await adminFetch(cfg, `/storage/v1/bucket/${b.id}`, { method: "PUT", body }), `actualizar ${b.id}`);
+    await expectOk(
+      await adminFetch(cfg, `/storage/v1/bucket/${b.id}`, { method: "PUT", body }),
+      `actualizar ${b.id}`,
+    );
     console.log(`✓ ${b.id}: ya existía, configuración actualizada (privado)`);
   } else {
-    await expectOk(await adminFetch(cfg, "/storage/v1/bucket", { method: "POST", body }), `crear ${b.id}`);
+    await expectOk(
+      await adminFetch(cfg, "/storage/v1/bucket", { method: "POST", body }),
+      `crear ${b.id}`,
+    );
     console.log(`✓ ${b.id}: creado (privado)`);
   }
 }

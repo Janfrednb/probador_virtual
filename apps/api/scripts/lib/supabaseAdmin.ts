@@ -17,7 +17,11 @@ export function adminConfigFromEnv(env: NodeJS.ProcessEnv = process.env): AdminC
   return { url, serviceKey };
 }
 
-export async function adminFetch(cfg: AdminConfig, path: string, init: RequestInit = {}): Promise<Response> {
+export async function adminFetch(
+  cfg: AdminConfig,
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("apikey", cfg.serviceKey);
   headers.set("Authorization", `Bearer ${cfg.serviceKey}`);

@@ -12,8 +12,7 @@ interface UploadTarget {
 }
 
 export type UploadResult =
-  | { ok: true; file: File; storagePath: string }
-  | { ok: false; file: File; error: Error };
+  { ok: true; file: File; storagePath: string } | { ok: false; file: File; error: Error };
 
 /**
  * Comprime y sube fotos directo a Storage con URLs firmadas por la API.
@@ -27,14 +26,26 @@ export async function uploadPhotos(
 ): Promise<UploadResult[]> {
   const results: UploadResult[] = [];
   for (let i = 0; i < files.length; i += MAX_UPLOADS_PER_REQUEST) {
-    results.push(...(await uploadChunk(bucket, files.slice(i, i + MAX_UPLOADS_PER_REQUEST), !!opts.thumbnails)));
+    results.push(
+      ...(await uploadChunk(
+        bucket,
+        files.slice(i, i + MAX_UPLOADS_PER_REQUEST),
+        !!opts.thumbnails,
+      )),
+    );
   }
   return results;
 }
 
-async function uploadChunk(bucket: UploadBucket, files: File[], thumbnails: boolean): Promise<UploadResult[]> {
+async function uploadChunk(
+  bucket: UploadBucket,
+  files: File[],
+  thumbnails: boolean,
+): Promise<UploadResult[]> {
   const compressed = await Promise.allSettled(files.map((f) => compressPhoto(f)));
-  const ready = compressed.flatMap((c, i) => (c.status === "fulfilled" ? [{ i, blob: c.value }] : []));
+  const ready = compressed.flatMap((c, i) =>
+    c.status === "fulfilled" ? [{ i, blob: c.value }] : [],
+  );
 
   let targets: UploadTarget[] = [];
   let signError: Error | undefined;
@@ -42,7 +53,12 @@ async function uploadChunk(bucket: UploadBucket, files: File[], thumbnails: bool
     try {
       ({ uploads: targets } = await api<{ uploads: UploadTarget[] }>("/v1/uploads", {
         method: "POST",
-        body: JSON.stringify({ bucket, contentType: "image/webp", count: ready.length, withThumbnails: thumbnails }),
+        body: JSON.stringify({
+          bucket,
+          contentType: "image/webp",
+          count: ready.length,
+          withThumbnails: thumbnails,
+        }),
       }));
     } catch (err) {
       signError = toError(err);
@@ -62,7 +78,9 @@ async function uploadChunk(bucket: UploadBucket, files: File[], thumbnails: bool
         const thumb = t.thumb;
         await makeThumbnail(blob)
           .then((tb) =>
-            supabase.storage.from(t.bucket).uploadToSignedUrl(thumb.objectPath, thumb.token, tb, { contentType: "image/webp" }),
+            supabase.storage
+              .from(t.bucket)
+              .uploadToSignedUrl(thumb.objectPath, thumb.token, tb, { contentType: "image/webp" }),
           )
           .catch(() => undefined);
       }
@@ -74,7 +92,9 @@ async function uploadChunk(bucket: UploadBucket, files: File[], thumbnails: bool
     const c = compressed[i]!;
     if (c.status === "rejected") return { ok: false, file, error: toError(c.reason) };
     const u = uploaded[ready.findIndex((r) => r.i === i)]!;
-    return u.status === "fulfilled" ? { ok: true, file, storagePath: u.value } : { ok: false, file, error: toError(u.reason) };
+    return u.status === "fulfilled"
+      ? { ok: true, file, storagePath: u.value }
+      : { ok: false, file, error: toError(u.reason) };
   });
 }
 

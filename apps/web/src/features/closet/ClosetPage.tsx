@@ -2,11 +2,14 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CATEGORY_LABELS, CATEGORY_PREFIX, GARMENT_CATEGORIES, normalizeCode, searchByCode } from "@pv/shared";
 import { useMe } from "../me/me.ts";
+import { useBodyPhotos } from "../photos/bodyPhotos.ts";
 import { useGarments } from "./garments.ts";
 import { GarmentThumb } from "./GarmentThumb.tsx";
 
 export function ClosetPage() {
   const me = useMe();
+  const bodyPhotos = useBodyPhotos();
+  const photosDone = bodyPhotos.data?.length ?? 4;
   const garments = useGarments();
   const [q, setQ] = useState("");
   const navigate = useNavigate();
@@ -31,6 +34,16 @@ export function ClosetPage() {
           Mis datos
         </Link>
       </header>
+
+      {photosDone < 4 && (
+        <Link to="/me/photos" className="mt-5 flex items-center justify-between rounded-2xl bg-camel/20 px-4 py-3">
+          <span>
+            <span className="block text-sm font-medium">Toma tus fotos de cuerpo y cara</span>
+            <span className="block text-xs opacity-70">{photosDone} de 4 · las necesita tu perfil de estilo</span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
 
       <form
         className="mt-5"

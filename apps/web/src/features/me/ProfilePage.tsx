@@ -27,6 +27,13 @@ export function ProfilePage() {
         ← Mi clóset
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Mis datos</h1>
+      <Link to="/me/photos" className="mt-4 flex items-center justify-between rounded-2xl bg-arena px-4 py-3">
+        <span>
+          <span className="block text-sm font-medium">Mis fotos</span>
+          <span className="block text-xs opacity-60">Cuerpo y cara, para tu perfil de estilo</span>
+        </span>
+        <span aria-hidden>→</span>
+      </Link>
       {me.isPending ? (
         <p className="mt-6 text-sm opacity-60">Cargando…</p>
       ) : me.isError ? (

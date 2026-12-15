@@ -13,6 +13,8 @@ export interface StorageClient {
   /** Firma en bloque (una petición por bucket). Devuelve storagePath → URL; las que fallen no aparecen. */
   createSignedReadUrls(storagePaths: string[], expiresInSec: number): Promise<Map<string, string>>;
   objectExists(storagePath: string): Promise<boolean>;
+  /** Borra objetos (rutas completas `bucket/userId/...`). Los que no existen se ignoran. */
+  deleteObjects(storagePaths: string[]): Promise<void>;
 }
 
 /** Cliente de Supabase Storage con la service key. Solo firma rutas `bucket/userId/uuid.ext`. */
@@ -80,6 +82,24 @@ export function createSupabaseStorage(opts: { supabaseUrl: string; serviceKey: s
       if (res.ok) return true;
       if (res.status === 400 || res.status === 404) return false;
       throw new Error(`Storage info: HTTP ${res.status} ${await res.text()}`);
+    },
+
+    async deleteObjects(storagePaths) {
+      const byBucket = new Map<string, string[]>();
+      for (const sp of new Set(storagePaths)) {
+        const { bucket, objectPath } = split(sp);
+        byBucket.set(bucket, [...(byBucket.get(bucket) ?? []), objectPath]);
+      }
+      await Promise.all(
+        [...byBucket].map(async ([bucket, prefixes]) => {
+          const res = await fetch(`${base}/object/${bucket}`, {
+            method: "DELETE",
+            headers,
+            body: JSON.stringify({ prefixes }),
+          });
+          if (!res.ok) throw new Error(`Storage delete ${bucket}: HTTP ${res.status} ${await res.text()}`);
+        }),
+      );
     },
   };
 }

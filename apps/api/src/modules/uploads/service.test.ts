@@ -23,6 +23,9 @@ function fakeStorage() {
     async objectExists() {
       throw new Error("no usado");
     },
+    async deleteObjects() {
+      throw new Error("no usado");
+    },
   };
   return { storage, signed };
 }

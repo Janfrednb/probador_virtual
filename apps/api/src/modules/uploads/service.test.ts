@@ -17,6 +17,12 @@ function fakeStorage() {
     async createSignedReadUrl() {
       throw new Error("no usado");
     },
+    async createSignedReadUrls() {
+      throw new Error("no usado");
+    },
+    async objectExists() {
+      throw new Error("no usado");
+    },
   };
   return { storage, signed };
 }

@@ -10,6 +10,9 @@ export interface SignedUpload {
 export interface StorageClient {
   createSignedUpload(storagePath: string): Promise<SignedUpload>;
   createSignedReadUrl(storagePath: string, expiresInSec: number): Promise<string>;
+  /** Firma en bloque (una petición por bucket). Devuelve storagePath → URL; las que fallen no aparecen. */
+  createSignedReadUrls(storagePaths: string[], expiresInSec: number): Promise<Map<string, string>>;
+  objectExists(storagePath: string): Promise<boolean>;
 }
 
 /** Cliente de Supabase Storage con la service key. Solo firma rutas `bucket/userId/uuid.ext`. */
@@ -48,6 +51,35 @@ export function createSupabaseStorage(opts: { supabaseUrl: string; serviceKey: s
         expiresIn: expiresInSec,
       });
       return `${base}${signedURL}`;
+    },
+
+    async createSignedReadUrls(storagePaths, expiresInSec) {
+      const byBucket = new Map<string, string[]>();
+      for (const sp of new Set(storagePaths)) {
+        const { bucket, objectPath } = split(sp);
+        byBucket.set(bucket, [...(byBucket.get(bucket) ?? []), objectPath]);
+      }
+      const out = new Map<string, string>();
+      await Promise.all(
+        [...byBucket].map(async ([bucket, paths]) => {
+          const rows = await post<{ path: string | null; signedURL: string | null; error: string | null }[]>(
+            `/object/sign/${bucket}`,
+            { expiresIn: expiresInSec, paths },
+          );
+          for (const r of rows) {
+            if (r.path && r.signedURL && !r.error) out.set(`${bucket}/${r.path}`, `${base}${r.signedURL}`);
+          }
+        }),
+      );
+      return out;
+    },
+
+    async objectExists(storagePath) {
+      const { bucket, objectPath } = split(storagePath);
+      const res = await fetch(`${base}/object/info/${bucket}/${objectPath}`, { headers });
+      if (res.ok) return true;
+      if (res.status === 400 || res.status === 404) return false;
+      throw new Error(`Storage info: HTTP ${res.status} ${await res.text()}`);
     },
   };
 }

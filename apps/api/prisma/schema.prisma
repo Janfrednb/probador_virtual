@@ -226,7 +226,7 @@ model Garment {
   priceCop        Int?
   purchasedAt     DateTime?
 
-  photoPath       String          // original
+  photoPath       String          @unique // original: garments/{userId}/{uuid}.webp (reintentar el alta no duplica)
   cutoutPath      String?         // PNG sin fondo
   cutoutStatus    JobStatus       @default(PENDING)
 

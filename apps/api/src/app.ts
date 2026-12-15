@@ -7,6 +7,7 @@ import { loadUser } from "./middleware/loadUser.ts";
 import { errorHandler } from "./middleware/errorHandler.ts";
 import { meRouter } from "./modules/me/router.ts";
 import { createUploadsRouter } from "./modules/uploads/router.ts";
+import { createGarmentsRouter } from "./modules/garments/router.ts";
 import { createSupabaseStorage, type StorageClient } from "./lib/storage.ts";
 
 export function createApp(
@@ -30,6 +31,7 @@ export function createApp(
   v1.use(loadUser);
   v1.use("/me", meRouter);
   v1.use("/uploads", createUploadsRouter(storage));
+  v1.use("/garments", createGarmentsRouter(storage));
   app.use("/v1", v1);
 
   app.use((_req, res) => {

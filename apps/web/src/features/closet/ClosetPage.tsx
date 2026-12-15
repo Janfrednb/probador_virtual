@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { CATEGORY_LABELS, CATEGORY_PREFIX, GARMENT_CATEGORIES, normalizeCode, searchByCode } from "@pv/shared";
+import {
+  CATEGORY_LABELS,
+  CATEGORY_PREFIX,
+  GARMENT_CATEGORIES,
+  normalizeCode,
+  searchByCode,
+} from "@pv/shared";
 import { useMe } from "../me/me.ts";
 import { useBodyPhotos } from "../photos/bodyPhotos.ts";
 import { useGarments } from "./garments.ts";
@@ -36,10 +42,15 @@ export function ClosetPage() {
       </header>
 
       {photosDone < 4 && (
-        <Link to="/me/photos" className="mt-5 flex items-center justify-between rounded-2xl bg-camel/20 px-4 py-3">
+        <Link
+          to="/me/photos"
+          className="mt-5 flex items-center justify-between rounded-2xl bg-camel/20 px-4 py-3"
+        >
           <span>
             <span className="block text-sm font-medium">Toma tus fotos de cuerpo y cara</span>
-            <span className="block text-xs opacity-70">{photosDone} de 4 · las necesita tu perfil de estilo</span>
+            <span className="block text-xs opacity-70">
+              {photosDone} de 4 · las necesita tu perfil de estilo
+            </span>
           </span>
           <span aria-hidden>→</span>
         </Link>
@@ -78,30 +89,46 @@ export function ClosetPage() {
           </ul>
         )
       ) : (
-      <ul className="mt-6 grid grid-cols-2 gap-3">
-        {GARMENT_CATEGORIES.map((cat) => {
-          const n = countBy(cat);
-          const first = garments.data?.find((g) => g.category === cat && (g.thumbUrl ?? g.photoUrl));
-          const cover = first?.thumbUrl ?? first?.photoUrl;
-          return (
-            <li key={cat}>
-              <Link
-                to={`/closet/c/${cat}`}
-                className="relative block overflow-hidden rounded-2xl bg-arena p-4 active:scale-[0.98]"
-              >
-                {cover && (
-                  <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
-                )}
-                <span className="relative text-xs font-semibold text-camel">{CATEGORY_PREFIX[cat]}</span>
-                <p className="relative mt-1 text-sm font-medium">{CATEGORY_LABELS[cat]}</p>
-                <p className="relative mt-2 text-xs opacity-60">
-                  {garments.isPending ? "…" : `${n} ${n === 1 ? "prenda" : "prendas"}`}
-                </p>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+        <ul className="mt-6 grid grid-cols-2 gap-3">
+          {GARMENT_CATEGORIES.map((cat) => {
+            const n = countBy(cat);
+            const first = garments.data?.find(
+              (g) => g.category === cat && (g.thumbUrl ?? g.photoUrl),
+            );
+            const cover = first?.thumbUrl ?? first?.photoUrl;
+            return (
+              <li key={cat}>
+                <Link
+                  to={`/closet/c/${cat}`}
+                  className="relative block overflow-hidden rounded-2xl bg-arena p-4 active:scale-[0.98]"
+                >
+                  {cover && (
+                    <img
+                      src={cover}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover opacity-25"
+                    />
+                  )}
+                  <span className="relative text-xs font-semibold text-camel">
+                    {CATEGORY_PREFIX[cat]}
+                  </span>
+                  <p className="relative mt-1 text-sm font-medium">{CATEGORY_LABELS[cat]}</p>
+                  <p className="relative mt-2 text-xs opacity-60">
+                    {garments.isPending ? "…" : `${n} ${n === 1 ? "prenda" : "prendas"}`}
+                  </p>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {!hits && (
+        <p className="mt-6 text-center">
+          <Link to="/closet/archived" className="text-sm underline opacity-60">
+            Vendidas y regaladas
+          </Link>
+        </p>
       )}
 
       <Link

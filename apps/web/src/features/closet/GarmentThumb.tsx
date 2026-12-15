@@ -6,13 +6,26 @@ import type { Garment } from "./garments.ts";
 export function GarmentThumb({ g }: { g: Garment }) {
   const src = g.thumbUrl ?? g.photoUrl;
   return (
-    <Link to={`/closet/g/${g.id}`} className="block overflow-hidden rounded-xl bg-arena active:scale-[0.97]">
+    <Link
+      to={`/closet/g/${g.id}`}
+      className="block overflow-hidden rounded-xl bg-arena active:scale-[0.97]"
+    >
       <div className="aspect-[3/4]">
-        {src && <img src={src} alt={g.code ?? ""} loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+        {src && (
+          <img
+            src={src}
+            alt={g.code ?? ""}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        )}
       </div>
       <div className="flex items-baseline justify-between gap-1 px-2 py-1.5">
         <span className="text-sm font-semibold">{g.code}</span>
-        {g.status !== "ACTIVE" && <span className="truncate text-[10px] opacity-60">{STATUS_LABELS[g.status]}</span>}
+        {g.status !== "ACTIVE" && (
+          <span className="truncate text-[10px] opacity-60">{STATUS_LABELS[g.status]}</span>
+        )}
       </div>
     </Link>
   );

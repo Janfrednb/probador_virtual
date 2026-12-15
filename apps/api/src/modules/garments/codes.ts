@@ -9,7 +9,11 @@ type Db = PrismaClient | Prisma.TransactionClient;
  * Un único INSERT ... ON CONFLICT ... RETURNING es atómico en Postgres:
  * dos altas simultáneas nunca obtienen el mismo número. Los números no se reutilizan.
  */
-export async function reserveNextCode(db: Db, userId: string, category: GarmentCategory): Promise<string> {
+export async function reserveNextCode(
+  db: Db,
+  userId: string,
+  category: GarmentCategory,
+): Promise<string> {
   const prefix = CATEGORY_PREFIX[category];
   const rows = await db.$queryRaw<{ n: number }[]>`
     INSERT INTO "GarmentCodeCounter" ("userId", "prefix", "next")
@@ -33,7 +37,8 @@ export async function claimExistingCode(
   rawCode: string,
 ): Promise<string> {
   const parsed = parseCode(rawCode);
-  if (!parsed) throw badRequest(`"${rawCode}" no es un código válido (usa C, P, Ch, Z o A + número)`);
+  if (!parsed)
+    throw badRequest(`"${rawCode}" no es un código válido (usa C, P, Ch, Z o A + número)`);
   if (parsed.category !== category) {
     throw badRequest(`El código ${parsed.prefix}${parsed.n} no corresponde a la categoría elegida`);
   }

@@ -52,3 +52,25 @@ export const FIT_LABELS: Record<GarmentFit, string> = {
   BOXY: "Boxy",
   OVERSIZE: "Oversize",
 };
+
+/** Estados que el usuario puede elegir a mano (DRAFT solo lo pone y quita el alta con IA, F2). */
+export const SETTABLE_STATUSES = [
+  "ACTIVE",
+  "TO_FIX",
+  "TO_SELL",
+  "TO_GIVE",
+  "SOLD",
+  "GIVEN",
+] as const satisfies readonly GarmentStatus[];
+
+/** Salen del inventario activo pero no se borran (historial de outfits, costo por uso). */
+export const ARCHIVED_STATUSES = ["SOLD", "GIVEN"] as const satisfies readonly GarmentStatus[];
+
+export const STATUS_HINTS: Record<(typeof SETTABLE_STATUSES)[number], string> = {
+  ACTIVE: "La usas y entra en los outfits",
+  TO_FIX: "Necesita modistería; sigue en tu clóset",
+  TO_SELL: "La vas a vender; ya no se sugiere en outfits",
+  TO_GIVE: "La vas a regalar; ya no se sugiere en outfits",
+  SOLD: "Sale del inventario; queda en el historial",
+  GIVEN: "Sale del inventario; queda en el historial",
+};

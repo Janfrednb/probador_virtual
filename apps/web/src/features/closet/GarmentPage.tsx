@@ -1,9 +1,29 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { CATEGORY_LABELS, FIT_LABELS, GARMENT_FITS, STATUS_LABELS, type GarmentFit } from "@pv/shared";
-import { useGarment, useUpdateGarment, type GarmentDetail, type GarmentPatch } from "./garments.ts";
+import {
+  ARCHIVED_STATUSES,
+  CATEGORY_LABELS,
+  FIT_LABELS,
+  GARMENT_FITS,
+  SETTABLE_STATUSES,
+  STATUS_HINTS,
+  STATUS_LABELS,
+  type GarmentFit,
+  type GarmentStatus,
+} from "@pv/shared";
+import {
+  useGarment,
+  useSetGarmentStatus,
+  useUpdateGarment,
+  type GarmentDetail,
+  type GarmentPatch,
+} from "./garments.ts";
 
-const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+const cop = new Intl.NumberFormat("es-CO", {
+  style: "currency",
+  currency: "COP",
+  maximumFractionDigits: 0,
+});
 
 export function GarmentPage() {
   const { id = "" } = useParams();
@@ -23,7 +43,11 @@ export function GarmentPage() {
         </button>
         <div className="aspect-[3/4]">
           {(g?.photoUrl ?? g?.thumbUrl) && (
-            <img src={g.photoUrl ?? g.thumbUrl!} alt={g.code ?? ""} className="h-full w-full object-cover" />
+            <img
+              src={g.photoUrl ?? g.thumbUrl!}
+              alt={g.code ?? ""}
+              className="h-full w-full object-cover"
+            />
           )}
         </div>
       </div>
@@ -43,8 +67,18 @@ export function GarmentPage() {
                   {g.subcategory ? ` · ${g.subcategory}` : ""}
                 </p>
               </div>
-              <span className="mt-1 rounded-full bg-arena px-3 py-1 text-xs">{STATUS_LABELS[g.status]}</span>
+              <span className="mt-1 rounded-full bg-arena px-3 py-1 text-xs">
+                {STATUS_LABELS[g.status]}
+              </span>
             </header>
+
+            {isArchived(g.status) && (
+              <p className="mt-4 rounded-xl bg-arena p-3 text-sm">
+                {g.status === "SOLD" ? "Vendida" : "Regalada"}
+                {g.statusChangedAt ? ` el ${fmtDate(g.statusChangedAt)}` : ""}. Ya no está en tu
+                inventario activo, pero se conserva con su código {g.code} para tu historial.
+              </p>
+            )}
 
             {editing ? (
               <EditForm g={g} onDone={() => setEditing(false)} />
@@ -58,14 +92,26 @@ export function GarmentPage() {
                   <Row label="Precio" value={g.priceCop != null ? cop.format(g.priceCop) : null} />
                   <Row
                     label="Comprada"
-                    value={g.purchasedAt ? new Date(g.purchasedAt).toLocaleDateString("es-CO", { timeZone: "UTC", dateStyle: "medium" }) : null}
+                    value={
+                      g.purchasedAt
+                        ? new Date(g.purchasedAt).toLocaleDateString("es-CO", {
+                            timeZone: "UTC",
+                            dateStyle: "medium",
+                          })
+                        : null
+                    }
                   />
                   <Row
                     label="Usos"
-                    value={g.wearCount > 0 && g.priceCop ? `${g.wearCount} · ${cop.format(g.priceCop / g.wearCount)} por uso` : String(g.wearCount)}
+                    value={
+                      g.wearCount > 0 && g.priceCop
+                        ? `${g.wearCount} · ${cop.format(g.priceCop / g.wearCount)} por uso`
+                        : String(g.wearCount)
+                    }
                   />
                 </dl>
                 {g.notes && <p className="mt-4 text-sm whitespace-pre-line">{g.notes}</p>}
+                {!garment.isPlaceholderData && g.status !== "DRAFT" && <StatusPicker g={g} />}
                 <button
                   onClick={() => setEditing(true)}
                   disabled={garment.isPlaceholderData}
@@ -74,7 +120,12 @@ export function GarmentPage() {
                   Editar datos
                 </button>
                 {g.photoUrl && (
-                  <a href={g.photoUrl} target="_blank" rel="noreferrer" className="mt-3 block text-center text-sm underline opacity-60">
+                  <a
+                    href={g.photoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 block text-center text-sm underline opacity-60"
+                  >
                     Ver foto completa
                   </a>
                 )}
@@ -89,6 +140,77 @@ export function GarmentPage() {
         </p>
       </div>
     </main>
+  );
+}
+
+const isArchived = (s: GarmentStatus) =>
+  (ARCHIVED_STATUSES as readonly GarmentStatus[]).includes(s);
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("es-CO", { dateStyle: "medium" });
+
+/** Estado de la prenda (1.13). Vendida/regalada piden confirmar porque la sacan del inventario. */
+function StatusPicker({ g }: { g: GarmentDetail }) {
+  const setStatus = useSetGarmentStatus(g.id);
+  const [pending, setPending] = useState<(typeof SETTABLE_STATUSES)[number]>();
+
+  const choose = (s: (typeof SETTABLE_STATUSES)[number]) => {
+    if (s === g.status) return;
+    if (isArchived(s)) setPending(s);
+    else setStatus.mutate(s);
+  };
+
+  return (
+    <section className="mt-6">
+      <h2 className="text-xs font-semibold tracking-wide uppercase opacity-60">Estado</h2>
+      {g.statusChangedAt && g.status !== "ACTIVE" && !isArchived(g.status) && (
+        <p className="mt-0.5 text-xs opacity-50">
+          {STATUS_LABELS[g.status]} desde el {fmtDate(g.statusChangedAt)}
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {SETTABLE_STATUSES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={s === g.status}
+            disabled={setStatus.isPending}
+            onClick={() => choose(s)}
+            className={`rounded-full px-3 py-1.5 text-sm disabled:opacity-50 ${
+              s === g.status
+                ? "bg-carbon text-hueso"
+                : isArchived(s)
+                  ? "border border-arena"
+                  : "bg-arena"
+            }`}
+          >
+            {STATUS_LABELS[s]}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs opacity-60">
+        {STATUS_HINTS[(pending ?? g.status) as (typeof SETTABLE_STATUSES)[number]]}
+      </p>
+      {pending && (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-arena p-3 text-sm">
+          <span>
+            ¿Marcar {g.code} como {STATUS_LABELS[pending].toLowerCase()}? Saldrá del inventario.
+          </span>
+          <span className="flex shrink-0 gap-3">
+            <button className="underline" onClick={() => setPending(undefined)}>
+              No
+            </button>
+            <button
+              className="font-semibold underline"
+              onClick={() => setStatus.mutate(pending, { onSuccess: () => setPending(undefined) })}
+            >
+              Sí
+            </button>
+          </span>
+        </div>
+      )}
+      {setStatus.isError && (
+        <p className="mt-2 text-sm text-terracota">{setStatus.error.message}</p>
+      )}
+    </section>
   );
 }
 
@@ -113,7 +235,8 @@ function EditForm({ g, onDone }: { g: GarmentDetail; onDone: () => void }) {
     purchasedAt: g.purchasedAt?.slice(0, 10) ?? "",
     notes: g.notes ?? "",
   });
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
+    setF((p) => ({ ...p, [k]: e.target.value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -146,12 +269,19 @@ function EditForm({ g, onDone }: { g: GarmentDetail; onDone: () => void }) {
     onDone();
   }
 
-  const input = "w-full rounded-xl bg-arena px-3 py-2.5 text-sm focus:ring-2 focus:ring-camel focus:outline-none";
+  const input =
+    "w-full rounded-xl bg-arena px-3 py-2.5 text-sm focus:ring-2 focus:ring-camel focus:outline-none";
   return (
     <form onSubmit={submit} className="mt-5 space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Color">
-          <input className={input} value={f.primaryColor} onChange={set("primaryColor")} placeholder="beige" maxLength={40} />
+          <input
+            className={input}
+            value={f.primaryColor}
+            onChange={set("primaryColor")}
+            placeholder="beige"
+            maxLength={40}
+          />
         </Field>
         <Field label="Fit">
           <select className={input} value={f.fit} onChange={set("fit")}>
@@ -164,7 +294,13 @@ function EditForm({ g, onDone }: { g: GarmentDetail; onDone: () => void }) {
           </select>
         </Field>
         <Field label="Tipo">
-          <input className={input} value={f.subcategory} onChange={set("subcategory")} placeholder="camisa oxford" maxLength={60} />
+          <input
+            className={input}
+            value={f.subcategory}
+            onChange={set("subcategory")}
+            placeholder="camisa oxford"
+            maxLength={60}
+          />
         </Field>
         <Field label="Marca">
           <input className={input} value={f.brand} onChange={set("brand")} maxLength={60} />
@@ -173,14 +309,30 @@ function EditForm({ g, onDone }: { g: GarmentDetail; onDone: () => void }) {
           <input className={input} value={f.size} onChange={set("size")} maxLength={20} />
         </Field>
         <Field label="Precio (COP)">
-          <input className={input} value={f.priceCop} onChange={set("priceCop")} inputMode="numeric" placeholder="89000" />
+          <input
+            className={input}
+            value={f.priceCop}
+            onChange={set("priceCop")}
+            inputMode="numeric"
+            placeholder="89000"
+          />
         </Field>
         <Field label="Fecha de compra">
-          <input className={input} type="date" value={f.purchasedAt} onChange={set("purchasedAt")} />
+          <input
+            className={input}
+            type="date"
+            value={f.purchasedAt}
+            onChange={set("purchasedAt")}
+          />
         </Field>
       </div>
       <Field label="Notas">
-        <textarea className={`${input} min-h-20`} value={f.notes} onChange={set("notes")} maxLength={500} />
+        <textarea
+          className={`${input} min-h-20`}
+          value={f.notes}
+          onChange={set("notes")}
+          maxLength={500}
+        />
       </Field>
       {update.isError && <p className="text-sm text-terracota">{update.error.message}</p>}
       <div className="grid grid-cols-2 gap-3 pt-1">

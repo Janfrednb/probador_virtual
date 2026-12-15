@@ -3,14 +3,16 @@ import { z } from "zod";
 import {
   GARMENT_CATEGORIES,
   MAX_UPLOADS_PER_REQUEST,
+  ARCHIVED_STATUSES,
   GARMENT_FITS,
+  SETTABLE_STATUSES,
   isOwnedStoragePath,
   parseCode,
   parseStoragePath,
   thumbPathFor,
   type GarmentCategory,
 } from "@pv/shared";
-import { HttpError, notFound } from "../../lib/errors.ts";
+import { HttpError, badRequest, notFound } from "../../lib/errors.ts";
 import type { StorageClient } from "../../lib/storage.ts";
 import { claimExistingCode, reserveNextCode } from "./codes.ts";
 
@@ -49,7 +51,10 @@ export type CreateResult =
   | { ok: true; created: boolean; garment: GarmentRow }
   | { ok: false; error: { code: string; message: string } };
 
-const fail = (code: string, message: string): CreateResult => ({ ok: false, error: { code, message } });
+const fail = (code: string, message: string): CreateResult => ({
+  ok: false,
+  error: { code, message },
+});
 
 /**
  * Crea un lote de prendas a partir de fotos ya subidas. Cada prenda va en su propia
@@ -69,7 +74,10 @@ export async function createGarments(
   const seen = new Set<string>();
   const precheck = await Promise.all(
     items.map(async (item): Promise<CreateResult | null> => {
-      if (!isOwnedStoragePath(item.photoPath, userId, "garments") || parseStoragePath(item.photoPath)?.isThumb) {
+      if (
+        !isOwnedStoragePath(item.photoPath, userId, "garments") ||
+        parseStoragePath(item.photoPath)?.isThumb
+      ) {
         return fail("invalid_path", "La foto no pertenece a tu cuenta");
       }
       if (seen.has(item.photoPath)) return fail("duplicate_in_batch", "Foto repetida en el lote");
@@ -78,7 +86,10 @@ export async function createGarments(
         const parsed = parseCode(item.code);
         if (!parsed) return fail("invalid_code", `"${item.code}" no es un código válido`);
         if (parsed.category !== item.category) {
-          return fail("code_category_mismatch", `${parsed.prefix}${parsed.n} no corresponde a la categoría elegida`);
+          return fail(
+            "code_category_mismatch",
+            `${parsed.prefix}${parsed.n} no corresponde a la categoría elegida`,
+          );
         }
       }
       return null;
@@ -97,7 +108,9 @@ export async function createGarments(
 
   const uploaded = await Promise.all(
     items.map(async (item, i) =>
-      precheck[i] || existing.has(item.photoPath) ? true : storage.objectExists(item.photoPath).catch(() => false),
+      precheck[i] || existing.has(item.photoPath)
+        ? true
+        : storage.objectExists(item.photoPath).catch(() => false),
     ),
   );
 
@@ -120,29 +133,35 @@ async function createOne(
   item: { photoPath: string; category: GarmentCategory; code?: string },
 ): Promise<CreateResult> {
   try {
-    const garment = await db.$transaction(async (tx) => {
-      const code = item.code
-        ? await claimExistingCode(tx, userId, item.category, item.code)
-        : await reserveNextCode(tx, userId, item.category);
-      return tx.garment.create({
-        data: {
-          userId,
-          code,
-          category: item.category,
-          photoPath: item.photoPath,
-          status: "ACTIVE",
-          statusChangedAt: new Date(),
-        },
-        select: GARMENT_LIST_SELECT,
-      });
-    }, { maxWait: 10_000, timeout: 15_000 });
+    const garment = await db.$transaction(
+      async (tx) => {
+        const code = item.code
+          ? await claimExistingCode(tx, userId, item.category, item.code)
+          : await reserveNextCode(tx, userId, item.category);
+        return tx.garment.create({
+          data: {
+            userId,
+            code,
+            category: item.category,
+            photoPath: item.photoPath,
+            status: "ACTIVE",
+            statusChangedAt: new Date(),
+          },
+          select: GARMENT_LIST_SELECT,
+        });
+      },
+      { maxWait: 10_000, timeout: 15_000 },
+    );
     return { ok: true, created: true, garment };
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       const target = String((err.meta as { target?: unknown } | undefined)?.target ?? "");
       if (target.includes("photoPath")) {
         // Otra petición simultánea creó la misma prenda.
-        const g = await db.garment.findUnique({ where: { photoPath: item.photoPath }, select: GARMENT_LIST_SELECT });
+        const g = await db.garment.findUnique({
+          where: { photoPath: item.photoPath },
+          select: GARMENT_LIST_SELECT,
+        });
         if (g) return { ok: true, created: false, garment: g };
       }
       return fail("code_taken", `Ya tienes una prenda con el código ${item.code ?? ""}`.trim());
@@ -163,11 +182,17 @@ async function withUrls<T extends { photoPath: string; cutoutPath: string | null
   { full }: { full: boolean },
 ) {
   const thumbs = rows.map((g) => thumbPathFor(g.photoPath));
-  const first = rows.flatMap((g, i) => [thumbs[i]!, ...(full ? [g.photoPath] : []), ...(g.cutoutPath ? [g.cutoutPath] : [])]);
-  const urls = first.length > 0 ? await storage.createSignedReadUrls(first, 3600) : new Map<string, string>();
+  const first = rows.flatMap((g, i) => [
+    thumbs[i]!,
+    ...(full ? [g.photoPath] : []),
+    ...(g.cutoutPath ? [g.cutoutPath] : []),
+  ]);
+  const urls =
+    first.length > 0 ? await storage.createSignedReadUrls(first, 3600) : new Map<string, string>();
   // Prendas sin _t.webp (subidas antes de las miniaturas o si falló): se firma la foto.
   const missing = full ? [] : rows.filter((_, i) => !urls.has(thumbs[i]!)).map((g) => g.photoPath);
-  if (missing.length > 0) for (const [k, v] of await storage.createSignedReadUrls(missing, 3600)) urls.set(k, v);
+  if (missing.length > 0)
+    for (const [k, v] of await storage.createSignedReadUrls(missing, 3600)) urls.set(k, v);
 
   return rows.map(({ photoPath, cutoutPath, ...g }, i) => ({
     ...g,
@@ -188,16 +213,27 @@ export async function listGarments(
   opts: { archived?: boolean } = {},
 ) {
   const rows = await db.garment.findMany({
-    where: { userId, status: opts.archived ? { in: ["SOLD", "GIVEN"] } : { notIn: ["SOLD", "GIVEN"] } },
+    where: {
+      userId,
+      status: opts.archived ? { in: [...ARCHIVED_STATUSES] } : { notIn: [...ARCHIVED_STATUSES] },
+    },
     select: GARMENT_LIST_SELECT,
   });
-  rows.sort((a, b) => codeOrder(a.code) - codeOrder(b.code) || a.createdAt.getTime() - b.createdAt.getTime());
+  rows.sort(
+    (a, b) =>
+      codeOrder(a.code) - codeOrder(b.code) || a.createdAt.getTime() - b.createdAt.getTime(),
+  );
   return withUrls(storage, rows, { full: false });
 }
 
 const DETAIL_OMIT = { aiTags: true, tagHash: true, userId: true } satisfies Prisma.GarmentOmit;
 
-export async function getGarment(db: PrismaClient, storage: StorageClient, userId: string, id: string) {
+export async function getGarment(
+  db: PrismaClient,
+  storage: StorageClient,
+  userId: string,
+  id: string,
+) {
   if (!z.uuid().safeParse(id).success) throw notFound("Prenda no encontrada");
   const g = await db.garment.findFirst({ where: { id, userId }, omit: DETAIL_OMIT });
   if (!g) throw notFound("Prenda no encontrada");
@@ -248,6 +284,28 @@ export async function updateGarment(
     where: { id },
     data: { ...data, ...(touchesTags ? { tagsSource: "MANUAL" as const } : {}) },
   });
+  return getGarment(db, storage, userId, id);
+}
+
+export const SetStatusSchema = z.object({ status: z.enum(SETTABLE_STATUSES) }).strict();
+
+/**
+ * Cambia el estado (1.13). statusChangedAt se registra solo si el estado cambia de verdad.
+ * Vendida y regalada salen del inventario activo pero la prenda no se borra.
+ */
+export async function setGarmentStatus(
+  db: PrismaClient,
+  storage: StorageClient,
+  userId: string,
+  id: string,
+  rawInput: unknown,
+) {
+  const { status } = SetStatusSchema.parse(rawInput);
+  const g = await getGarment(db, storage, userId, id); // 404 si no es suya
+  if (g.status === "DRAFT") throw badRequest("Primero confirma la categoría de la prenda");
+  if (g.status !== status) {
+    await db.garment.update({ where: { id }, data: { status, statusChangedAt: new Date() } });
+  }
   return getGarment(db, storage, userId, id);
 }
 

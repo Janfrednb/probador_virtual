@@ -28,15 +28,22 @@ export function CategoryPage() {
 
   const valid = GARMENT_CATEGORIES.includes(category as GarmentCategory);
   const cat = category as GarmentCategory;
-  const all = useMemo(() => garments.data?.filter((g) => g.category === cat) ?? [], [garments.data, cat]);
+  const all = useMemo(
+    () => garments.data?.filter((g) => g.category === cat) ?? [],
+    [garments.data, cat],
+  );
 
   const active = (k: FilterKey) => params.get(k);
-  const items = all.filter((g) => (["status", "color", "fit"] as const).every((k) => !active(k) || valueOf[k](g) === active(k)));
+  const items = all.filter((g) =>
+    (["status", "color", "fit"] as const).every((k) => !active(k) || valueOf[k](g) === active(k)),
+  );
 
   // Solo se ofrecen las opciones que existen en esta categoría.
   const options = (k: FilterKey, order: readonly string[] = []) => {
     const present = [...new Set(all.map(valueOf[k]).filter((v): v is string => !!v))];
-    return order.length ? order.filter((v) => present.includes(v)) : present.sort((a, b) => a.localeCompare(b, "es"));
+    return order.length
+      ? order.filter((v) => present.includes(v))
+      : present.sort((a, b) => a.localeCompare(b, "es"));
   };
   const statusOpts = options("status", GARMENT_STATUSES);
   const colorOpts = options("color");
@@ -124,7 +131,15 @@ export function CategoryPage() {
   );
 }
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+function Chip({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"

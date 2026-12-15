@@ -19,7 +19,8 @@
     "smoke:inventory": "tsx --env-file-if-exists=.env scripts/smoke-inventory.ts",
     "smoke:me": "tsx --env-file-if-exists=.env scripts/smoke-me.ts",
     "smoke:body-photos": "tsx --env-file-if-exists=.env scripts/smoke-body-photos.ts",
-    "smoke:profile": "tsx --env-file-if-exists=.env scripts/smoke-profile.ts"
+    "smoke:profile": "tsx --env-file-if-exists=.env scripts/smoke-profile.ts",
+    "smoke:status": "tsx --env-file-if-exists=.env scripts/smoke-status.ts"
   },
   "prisma": {
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts"

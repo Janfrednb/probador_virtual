@@ -65,9 +65,14 @@ export function AddGarmentsPage() {
     } else {
       setNotice(undefined);
     }
-    const next = files.slice(0, Math.max(room, 0)).map(
-      (file): Item => ({ id: crypto.randomUUID(), file, preview: URL.createObjectURL(file), status: "pending" }),
-    );
+    const next = files
+      .slice(0, Math.max(room, 0))
+      .map((file): Item => ({
+        id: crypto.randomUUID(),
+        file,
+        preview: URL.createObjectURL(file),
+        status: "pending",
+      }));
     setItems((prev) => [...prev, ...next]);
   }
 
@@ -86,7 +91,9 @@ export function AddGarmentsPage() {
     setNotice(undefined);
 
     // 1. Subir las que aún no tienen foto en Storage.
-    const paths = new Map(todo.flatMap((i) => (i.storagePath ? [[i.id, i.storagePath] as const] : [])));
+    const paths = new Map(
+      todo.flatMap((i) => (i.storagePath ? [[i.id, i.storagePath] as const] : [])),
+    );
     const toUpload = todo.filter((i) => !i.storagePath);
     if (toUpload.length > 0) {
       patch(new Set(toUpload.map((i) => i.id)), () => ({ status: "uploading", error: undefined }));
@@ -98,7 +105,8 @@ export function AddGarmentsPage() {
       uploaded.forEach((r, k) => {
         const it = toUpload[k]!;
         if (r.ok) paths.set(it.id, r.storagePath);
-        else patch(new Set([it.id]), () => ({ status: "error", error: "No se pudo subir la foto" }));
+        else
+          patch(new Set([it.id]), () => ({ status: "error", error: "No se pudo subir la foto" }));
       });
     }
 
@@ -111,14 +119,19 @@ export function AddGarmentsPage() {
         error: undefined,
       }));
       try {
-        const { results } = await createGarments(toCreate.map((i) => ({ photoPath: paths.get(i.id)!, category })));
+        const { results } = await createGarments(
+          toCreate.map((i) => ({ photoPath: paths.get(i.id)!, category })),
+        );
         results.forEach((r, k) => {
           const id = new Set([toCreate[k]!.id]);
           if (r.ok) patch(id, () => ({ status: "done", code: r.garment.code ?? undefined }));
           else patch(id, () => ({ status: "error", error: r.error.message }));
         });
       } catch {
-        patch(new Set(toCreate.map((i) => i.id)), () => ({ status: "error", error: "Sin conexión al guardar" }));
+        patch(new Set(toCreate.map((i) => i.id)), () => ({
+          status: "error",
+          error: "Sin conexión al guardar",
+        }));
       }
       await queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
     }
@@ -128,7 +141,9 @@ export function AddGarmentsPage() {
   const pending = items.filter((i) => i.status === "pending").length;
   const failed = items.filter((i) => i.status === "error").length;
   const done = items.filter((i) => i.status === "done");
-  const locked = busy || items.some((i) => i.status !== "pending" && i.status !== "done" && i.status !== "error");
+  const locked =
+    busy ||
+    items.some((i) => i.status !== "pending" && i.status !== "done" && i.status !== "error");
 
   return (
     <main className="mx-auto max-w-md px-5 pt-6 pb-32">
@@ -136,10 +151,14 @@ export function AddGarmentsPage() {
         ← Mi clóset
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Agregar prendas</h1>
-      <p className="mt-1 text-sm opacity-60">Hasta {MAX_UPLOADS_PER_REQUEST} fotos por lote, todas de la misma categoría.</p>
+      <p className="mt-1 text-sm opacity-60">
+        Hasta {MAX_UPLOADS_PER_REQUEST} fotos por lote, todas de la misma categoría.
+      </p>
 
       <fieldset className="mt-5" disabled={locked}>
-        <legend className="text-xs font-semibold tracking-wide uppercase opacity-60">Categoría</legend>
+        <legend className="text-xs font-semibold tracking-wide uppercase opacity-60">
+          Categoría
+        </legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {GARMENT_CATEGORIES.map((cat) => (
             <button
@@ -213,19 +232,24 @@ export function AddGarmentsPage() {
                       : "bg-carbon/60 text-hueso"
                 }`}
               >
-                {it.status === "done" ? <span className="font-semibold">{it.code}</span> : STATUS_TEXT[it.status]}
+                {it.status === "done" ? (
+                  <span className="font-semibold">{it.code}</span>
+                ) : (
+                  STATUS_TEXT[it.status]
+                )}
                 {it.error && <span className="block leading-tight opacity-90">{it.error}</span>}
               </div>
-              {(it.status === "pending" || (it.status === "error" && !it.storagePath)) && !locked && (
-                <button
-                  type="button"
-                  onClick={() => remove(it.id)}
-                  aria-label="Quitar"
-                  className="absolute top-1 right-1 grid h-6 w-6 place-items-center rounded-full bg-carbon/70 text-xs text-hueso"
-                >
-                  ✕
-                </button>
-              )}
+              {(it.status === "pending" || (it.status === "error" && !it.storagePath)) &&
+                !locked && (
+                  <button
+                    type="button"
+                    onClick={() => remove(it.id)}
+                    aria-label="Quitar"
+                    className="absolute top-1 right-1 grid h-6 w-6 place-items-center rounded-full bg-carbon/70 text-xs text-hueso"
+                  >
+                    ✕
+                  </button>
+                )}
             </li>
           ))}
         </ul>

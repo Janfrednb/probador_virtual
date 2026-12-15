@@ -2,7 +2,13 @@ import { Router } from "express";
 import { prisma } from "../../lib/prisma.ts";
 import type { StorageClient } from "../../lib/storage.ts";
 import { currentUser } from "../../middleware/loadUser.ts";
-import { createGarments, getGarment, listGarments, updateGarment } from "./service.ts";
+import {
+  createGarments,
+  getGarment,
+  listGarments,
+  setGarmentStatus,
+  updateGarment,
+} from "./service.ts";
 
 export function createGarmentsRouter(storage: StorageClient): Router {
   const router = Router();
@@ -21,6 +27,11 @@ export function createGarmentsRouter(storage: StorageClient): Router {
   /** PATCH /v1/garments/:id { brand?, size?, priceCop?, purchasedAt?, notes?, subcategory?, primaryColor?, fit? } */
   router.patch("/:id", async (req, res) => {
     res.json(await updateGarment(prisma, storage, currentUser(req).id, req.params.id, req.body));
+  });
+
+  /** POST /v1/garments/:id/status { status } → detalle actualizado (1.13) */
+  router.post("/:id/status", async (req, res) => {
+    res.json(await setGarmentStatus(prisma, storage, currentUser(req).id, req.params.id, req.body));
   });
 
   /**

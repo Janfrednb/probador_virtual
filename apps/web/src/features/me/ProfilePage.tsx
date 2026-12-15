@@ -2,7 +2,14 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { supabase } from "../../lib/supabase.ts";
 import { BasicsSection, RulesSection, TastesSection, WeekSection } from "./sections.tsx";
-import { draftFromMe, patchFromDraft, useMe, useUpdateMe, type Draft, type DraftKey } from "./me.ts";
+import {
+  draftFromMe,
+  patchFromDraft,
+  useMe,
+  useUpdateMe,
+  type Draft,
+  type DraftKey,
+} from "./me.ts";
 
 const ALL_KEYS: readonly DraftKey[] = [
   "displayName",
@@ -27,7 +34,22 @@ export function ProfilePage() {
         ← Mi clóset
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Mis datos</h1>
-      <Link to="/me/photos" className="mt-4 flex items-center justify-between rounded-2xl bg-arena px-4 py-3">
+      <Link
+        to="/me/style"
+        className="mt-4 flex items-center justify-between rounded-2xl bg-arena px-4 py-3"
+      >
+        <span>
+          <span className="block text-sm font-medium">Mi estilo</span>
+          <span className="block text-xs opacity-60">
+            Estilo objetivo, paleta, prioridades y reglas
+          </span>
+        </span>
+        <span aria-hidden>→</span>
+      </Link>
+      <Link
+        to="/me/photos"
+        className="mt-2 flex items-center justify-between rounded-2xl bg-arena px-4 py-3"
+      >
         <span>
           <span className="block text-sm font-medium">Mis fotos</span>
           <span className="block text-xs opacity-60">Cuerpo y cara, para tu perfil de estilo</span>
@@ -41,7 +63,10 @@ export function ProfilePage() {
       ) : (
         <Editor key={me.data.id} initial={draftFromMe(me.data)} />
       )}
-      <button onClick={() => supabase.auth.signOut()} className="mt-10 block w-full text-center text-sm underline opacity-60">
+      <button
+        onClick={() => supabase.auth.signOut()}
+        className="mt-10 block w-full text-center text-sm underline opacity-60"
+      >
         Cerrar sesión
       </button>
     </main>
@@ -80,7 +105,11 @@ function Editor({ initial }: { initial: Draft }) {
       </Section>
 
       <div className="fixed inset-x-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] mx-auto max-w-md">
-        {update.isError && <p className="mb-2 rounded-xl bg-hueso p-2 text-center text-sm text-terracota">{update.error.message}</p>}
+        {update.isError && (
+          <p className="mb-2 rounded-xl bg-hueso p-2 text-center text-sm text-terracota">
+            {update.error.message}
+          </p>
+        )}
         <button
           type="button"
           onClick={save}

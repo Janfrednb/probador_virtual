@@ -47,6 +47,7 @@ corepack pnpm --filter @pv/api smoke:garments
 corepack pnpm --filter @pv/api smoke:inventory   # 150 prendas: tiempo y tamaño del listado
 corepack pnpm --filter @pv/api smoke:me          # onboarding paso a paso
 corepack pnpm --filter @pv/api smoke:body-photos # fotos de cuerpo y cara: guardar, reemplazar, borrar
+corepack pnpm --filter @pv/api smoke:profile     # perfil de estilo manual: CRUD y reglas
 ```
 
 ## Proyecto de Supabase (una sola vez)

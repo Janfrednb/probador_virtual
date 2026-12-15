@@ -10,6 +10,7 @@ import { OnboardingPage } from "../features/me/OnboardingPage.tsx";
 import { ProfilePage } from "../features/me/ProfilePage.tsx";
 import { RequireOnboarding } from "../features/me/RequireOnboarding.tsx";
 import { BodyPhotosPage } from "../features/photos/BodyPhotosPage.tsx";
+import { StylePage } from "../features/style/StylePage.tsx";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -58,6 +59,14 @@ export function App() {
                 element={
                   <RequireOnboarding>
                     <GarmentPage />
+                  </RequireOnboarding>
+                }
+              />
+              <Route
+                path="/me/style"
+                element={
+                  <RequireOnboarding>
+                    <StylePage />
                   </RequireOnboarding>
                 }
               />

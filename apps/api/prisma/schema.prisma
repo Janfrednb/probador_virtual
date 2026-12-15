@@ -1,0 +1,471 @@
+// Asesor de imagen personal y probador virtual
+// Schema completo. Los modelos marcados (F3+) existen desde el inicio para no
+// tener que reestructurar, pero no se usan hasta su fase.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")  // pooler de Supabase (pgbouncer)
+  directUrl = env("DIRECT_URL")    // conexión directa para migraciones
+}
+
+// ─────────────────────────── Enums ───────────────────────────
+
+enum ClimateType {
+  TEMPLADO_LLUVIOSO
+  CALIDO
+  FRIO
+  CALIDO_HUMEDO
+}
+
+enum BodyPhotoType {
+  BODY_FRONT
+  BODY_SIDE
+  FACE_FRONT
+  FACE_PROFILE
+}
+
+enum GarmentCategory {
+  TOP        // C: camisetas, camisas, polos, buzos
+  BOTTOM     // P: pantalones, bermudas
+  OUTERWEAR  // Ch: chaquetas, sobrecamisas, abrigos
+  SHOES      // Z
+  ACCESSORY  // A: gorras, relojes, cinturones, bolsos, gafas
+}
+
+enum GarmentFit {
+  SLIM
+  REGULAR
+  RELAXED
+  BOXY
+  OVERSIZE
+}
+
+enum GarmentStatus {
+  DRAFT       // subida, esperando confirmación de categoría
+  ACTIVE
+  TO_FIX      // para arreglar (modistería)
+  TO_SELL
+  TO_GIVE
+  SOLD
+  GIVEN
+}
+
+enum TagSource {
+  NONE
+  AI
+  MANUAL      // el usuario corrigió: la IA no vuelve a sobreescribir
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  READY
+  ERROR
+}
+
+enum OutfitOrigin {
+  AI
+  MANUAL
+  EVALUATION // nació de una evaluación con foto
+}
+
+enum Occasion {
+  ESTUDIO
+  CLIENTES
+  SALIDA
+  CASUAL
+  EVENTO
+  DEPORTE
+}
+
+enum SwipeAction {
+  LIKE
+  DISLIKE
+  SKIP
+}
+
+enum EvaluationType {
+  OUTFIT
+  PURCHASE
+  HAIR_BEARD
+  STYLE_PROFILE
+  FORGOTTEN_GARMENT
+}
+
+enum ShoppingStatus {
+  SUGGESTED
+  PLANNED
+  BOUGHT
+  DISCARDED
+}
+
+enum AlertType {
+  ROTATE_30D
+  DECIDE_90D
+}
+
+enum AlertStatus {
+  OPEN
+  SNOOZED
+  RESOLVED
+}
+
+// ─────────────────────────── Usuario y perfil ───────────────────────────
+
+model User {
+  id              String       @id @default(uuid()) @db.Uuid
+  authId          String       @unique // id de Supabase Auth
+  displayName     String?
+  heightCm        Int?
+  sizes           Json?        // { top: "M", bottom: "32", shoes: "41", ... }
+  monthlyBudgetCop Int         @default(100000)
+  city            String       @default("Medellín")
+  country         String       @default("CO")
+  climate         ClimateType  @default(TEMPLADO_LLUVIOSO)
+  timezone        String       @default("America/Bogota")
+  weeklyOccasions Json?        // { ESTUDIO: 3, CLIENTES: 2, SALIDA: 1 }
+  stylesLiked     String[]
+  stylesDisliked  String[]
+  references      String[]     // URLs o descripciones de referencia
+  preferredStores String[]     // Koaj, H&M, Pull&Bear...
+  consents        Json?        // { service: { v: 1, at: "..." }, research: false }
+  dailyTryOnLimit Int          @default(15)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  styleProfile    StyleProfile?
+  bodyPhotos      BodyPhoto[]
+  garments        Garment[]
+  codeCounters    GarmentCodeCounter[]
+  outfits         Outfit[]
+  tryOnImages     TryOnImage[]
+  swipeEvents     SwipeEvent[]
+  wearLogs        WearLog[]
+  evaluations     Evaluation[]
+  shoppingItems   ShoppingItem[]
+  alerts          Alert[]
+  weeklyPlans     WeeklyPlan[]
+  aiCalls         AiCallLog[]
+}
+
+model StyleProfile {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Salidas de la IA, editables por el usuario. Validadas con Zod (packages/shared).
+  proportions    Json     // { torso, piernas, hombros, notas[] }
+  colorimetry    Json     // { subtono, contraste, paleta[], evitar[] }
+  faceShape      String?
+  targetStyle    String   // "urbano minimalista con toque old money"
+  priorities     String[] // top 3
+  rules          Json     // StyleRule[]: { id, tipo, params, texto, activa }
+  learnedTastes  Json?    // F3: preferencias aprendidas de swipes (resumen)
+  summary        String?  // texto corto para el contexto de la IA
+
+  aiVersion      String?  // versión del prompt que lo generó
+  editedByUser   Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model BodyPhoto {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @db.Uuid
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        BodyPhotoType
+  storagePath String        // body-photos/{userId}/{uuid}.webp (nunca URL pública)
+  isPrimary   Boolean       @default(false) // foto base para el probador
+  takenAt     DateTime      @default(now())
+  createdAt   DateTime      @default(now())
+
+  tryOnImages TryOnImage[]
+
+  @@index([userId, type])
+}
+
+// ─────────────────────────── Clóset ───────────────────────────
+
+model GarmentCodeCounter {
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prefix String // C | P | Ch | Z | A
+  next   Int    @default(1)
+
+  @@id([userId, prefix])
+}
+
+model Garment {
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @db.Uuid
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  code            String?         // C14; null mientras está en DRAFT
+  category        GarmentCategory?
+  subcategory     String?         // camisa oxford, jean recto, tenis bajos...
+  primaryColor    String?         // nombre normalizado: "beige", "verde oliva"
+  colorHex        String?
+  secondaryColors String[]
+  pattern         String?         // liso, rayas, cuadros...
+  fit             GarmentFit?
+  fabric          String?         // tela aparente
+  formality       Int?            // 1 (muy casual) a 5 (formal)
+  seasons         String[]        // "lluvia", "calor"...
+  usageNotes      String?
+  aiTags          Json?           // salida completa del etiquetado (auditoría)
+  tagsSource      TagSource       @default(NONE)
+  tagStatus       JobStatus       @default(PENDING)
+  tagHash         String?         // sha256(imagen) + versión de prompt → caché
+
+  brand           String?
+  size            String?
+  priceCop        Int?
+  purchasedAt     DateTime?
+
+  photoPath       String          // original
+  cutoutPath      String?         // PNG sin fondo
+  cutoutStatus    JobStatus       @default(PENDING)
+
+  status          GarmentStatus   @default(DRAFT)
+  statusChangedAt DateTime?
+  notes           String?
+  marketplaceText String?         // F4: descripción lista para vender
+
+  lastWornAt      DateTime?
+  wearCount       Int             @default(0)
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  outfitItems     OutfitItem[]
+  wearLogItems    WearLogItem[]
+
+  @@unique([userId, code])
+  @@index([userId, category, status])
+  @@index([userId, lastWornAt])
+  @@index([tagHash])
+}
+
+// ─────────────────────────── Outfits ───────────────────────────
+
+model Outfit {
+  id            String        @id @default(uuid()) @db.Uuid
+  userId        String        @db.Uuid
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String?
+  occasion      Occasion?
+  weather       String?       // "lluvia", "templado"...
+  origin        OutfitOrigin
+  isFavorite    Boolean       @default(false)
+  explanation   String?       // por qué funciona
+  signature     String        // códigos ordenados "A5+C14+P4+Z4" para deduplicar
+  score         Float?        // F3: ranking del generador
+  createdAt     DateTime      @default(now())
+
+  items         OutfitItem[]
+  tryOnImages   TryOnImage[]
+  swipeEvents   SwipeEvent[]
+  wearLogs      WearLog[]
+  planDays      WeeklyPlanDay[]
+  evaluations   Evaluation[]
+
+  @@unique([userId, signature])
+  @@index([userId, isFavorite])
+}
+
+model OutfitItem {
+  outfitId  String  @db.Uuid
+  outfit    Outfit  @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  garmentId String  @db.Uuid
+  garment   Garment @relation(fields: [garmentId], references: [id], onDelete: Cascade)
+  layer     Int     @default(0) // orden visual: 0 base, 1 capa, 2 zapatos, 3 accesorios
+
+  @@id([outfitId, garmentId])
+  @@index([garmentId])
+}
+
+// F3/F6: imagen del probador (collage en F3, try-on real en F6)
+model TryOnImage {
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String     @db.Uuid
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfitId     String     @db.Uuid
+  outfit       Outfit     @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  bodyPhotoId  String?    @db.Uuid
+  bodyPhoto    BodyPhoto? @relation(fields: [bodyPhotoId], references: [id], onDelete: SetNull)
+  kind         String     // "collage" | "vton"
+  provider     String?    // "fashn" ...
+  status       JobStatus  @default(PENDING)
+  storagePath  String?
+  errorMessage String?
+  costUsd      Decimal?   @db.Decimal(8, 4)
+  latencyMs    Int?
+  createdAt    DateTime   @default(now())
+  readyAt      DateTime?
+
+  @@unique([outfitId, bodyPhotoId, kind])
+  @@index([userId, createdAt])
+}
+
+model SwipeEvent {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @db.Uuid
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfitId  String      @db.Uuid
+  outfit    Outfit      @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  action    SwipeAction
+  filters   Json?       // ocasión, clima, "no uso hace rato" activos en ese momento
+  dwellMs   Int?        // tiempo que miró la tarjeta
+  createdAt DateTime    @default(now())
+
+  @@index([userId, createdAt])
+  @@index([outfitId])
+}
+
+// ─────────────────────────── Uso y rotación (F4) ───────────────────────────
+
+model WearLog {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @db.Uuid
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfitId   String?       @db.Uuid
+  outfit     Outfit?       @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  wornOn     DateTime      @db.Date
+  photoPath  String?
+  occasion   Occasion?
+  note       String?
+  createdAt  DateTime      @default(now())
+
+  items      WearLogItem[]
+
+  @@index([userId, wornOn])
+}
+
+model WearLogItem {
+  wearLogId String  @db.Uuid
+  wearLog   WearLog @relation(fields: [wearLogId], references: [id], onDelete: Cascade)
+  garmentId String  @db.Uuid
+  garment   Garment @relation(fields: [garmentId], references: [id], onDelete: Cascade)
+
+  @@id([wearLogId, garmentId])
+  @@index([garmentId])
+}
+
+model Alert {
+  id         String      @id @default(uuid()) @db.Uuid
+  userId     String      @db.Uuid
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  garmentId  String      @db.Uuid
+  type       AlertType
+  status     AlertStatus @default(OPEN)
+  snoozedTo  DateTime?
+  resolution String?     // probar | arreglar | vender | regalar
+  createdAt  DateTime    @default(now())
+
+  // Una sola alerta OPEN por prenda y tipo: índice único parcial creado en la
+  // migración SQL (WHERE status = 'OPEN'); Prisma no lo expresa en el schema.
+  @@index([garmentId, type, status])
+  @@index([userId, status])
+}
+
+// ─────────────────────────── Evaluaciones (F2+) ───────────────────────────
+
+model Evaluation {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @db.Uuid
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        EvaluationType
+  photoPaths  String[]
+  input       Json?          // ocasión, códigos indicados, URL de producto, precio...
+  result      Json?          // JSON validado con el esquema de la tarea
+  status      JobStatus      @default(PENDING)
+  verdict     String?        // copia del veredicto para filtrar/listar rápido
+  outfitId    String?        @db.Uuid
+  outfit      Outfit?        @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  promptVersion String?
+  createdAt   DateTime       @default(now())
+
+  @@index([userId, type, createdAt])
+}
+
+// ─────────────────────────── Compras (F5) ───────────────────────────
+
+model ShoppingItem {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  description    String         // "pantalón de pinzas gris medio, corte recto"
+  category       GarmentCategory
+  priority       Int            // 1 = mayor impacto
+  impactScore    Float?         // combinaciones nuevas que abre
+  combinesWith   String[]       // códigos del inventario
+  priceMinCop    Int?
+  priceMaxCop    Int?
+  stores         String[]
+  plannedMonth   DateTime?      @db.Date // primer día del mes
+  status         ShoppingStatus @default(SUGGESTED)
+  reason         String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([userId, status, priority])
+}
+
+// ─────────────────────────── Plan semanal (F3) ───────────────────────────
+
+model WeeklyPlan {
+  id        String          @id @default(uuid()) @db.Uuid
+  userId    String          @db.Uuid
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart DateTime        @db.Date
+  createdAt DateTime        @default(now())
+
+  days      WeeklyPlanDay[]
+
+  @@unique([userId, weekStart])
+}
+
+model WeeklyPlanDay {
+  id        String     @id @default(uuid()) @db.Uuid
+  planId    String     @db.Uuid
+  plan      WeeklyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  date      DateTime   @db.Date
+  occasion  Occasion?
+  outfitId  String?    @db.Uuid
+  outfit    Outfit?    @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+
+  @@unique([planId, date])
+}
+
+// ─────────────────────────── IA: caché y costos ───────────────────────────
+
+// Caché global de etiquetado: misma imagen + misma versión de prompt = no se llama a la IA
+model TagCache {
+  tagHash   String   @id
+  result    Json
+  createdAt DateTime @default(now())
+}
+
+model AiCallLog {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String?  @db.Uuid
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  task             String   // tag_garment | style_profile | evaluate_outfit | ...
+  model            String
+  promptVersion    String
+  inputTokens      Int
+  cacheReadTokens  Int      @default(0)
+  cacheWriteTokens Int      @default(0)
+  outputTokens     Int
+  latencyMs        Int
+  stopReason       String?
+  ok               Boolean
+  createdAt        DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([task, createdAt])
+}

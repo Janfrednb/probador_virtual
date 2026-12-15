@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-hueso: #f5f1ea;
+  --color-arena: #e8dfd1;
+  --color-camel: #c19a6b;
+  --color-oliva: #6b6b3a;
+  --color-terracota: #b5654a;
+  --color-carbon: #2b2620;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-hueso text-carbon antialiased;
+  padding-bottom: env(safe-area-inset-bottom);
+}

@@ -1,0 +1,35 @@
+# Blueprint de Render para la API (1.16). Render → New → Blueprint → este repo.
+# Los secretos NO van aquí: `sync: false` hace que Render los pida al crear el servicio.
+services:
+  - type: web
+    name: probador-api
+    runtime: node
+    # Ohio, la misma región que el proyecto de Supabase (us-east-2): menos latencia con la BD.
+    region: ohio
+    plan: free
+    branch: main
+    autoDeploy: true
+    # Render instala con NODE_ENV=production; --prod=false trae prisma (CLI) y tsup, que son devDependencies.
+    # migrate deploy aplica solo migraciones pendientes (no borra datos); usa DIRECT_URL.
+    buildCommand: >-
+      corepack pnpm install --frozen-lockfile --prod=false &&
+      corepack pnpm --filter @pv/api exec prisma generate &&
+      corepack pnpm --filter @pv/api exec prisma migrate deploy &&
+      corepack pnpm --filter @pv/api build
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: WEB_ORIGIN # URL de Vercel, con https y sin / final
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

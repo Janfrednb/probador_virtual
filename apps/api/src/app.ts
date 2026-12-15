@@ -6,8 +6,15 @@ import { createAuthMiddleware } from "./middleware/auth.ts";
 import { loadUser } from "./middleware/loadUser.ts";
 import { errorHandler } from "./middleware/errorHandler.ts";
 import { meRouter } from "./modules/me/router.ts";
+import { createUploadsRouter } from "./modules/uploads/router.ts";
+import { createSupabaseStorage, type StorageClient } from "./lib/storage.ts";
 
-export function createApp(env: Env) {
+export function createApp(
+  env: Env,
+  deps: { storage?: StorageClient } = {},
+) {
+  const storage =
+    deps.storage ?? createSupabaseStorage({ supabaseUrl: env.SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY });
   const app = express();
   app.disable("x-powered-by");
   app.use(helmet());
@@ -22,6 +29,7 @@ export function createApp(env: Env) {
   v1.use(createAuthMiddleware({ supabaseUrl: env.SUPABASE_URL, jwtSecret: env.SUPABASE_JWT_SECRET }));
   v1.use(loadUser);
   v1.use("/me", meRouter);
+  v1.use("/uploads", createUploadsRouter(storage));
   app.use("/v1", v1);
 
   app.use((_req, res) => {

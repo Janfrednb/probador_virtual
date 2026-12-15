@@ -1,22 +1,22 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { DELETE_CONFIRM_WORD } from "@pv/shared";
 import { supabase } from "../../lib/supabase.ts";
+import { clearUserData } from "../../lib/offline.ts";
 import { useDeleteAll, useGiveConsent, type Me } from "./me.ts";
 
 /** Privacidad (1.14): opción de investigación y borrar todo. */
 export function PrivacySection({ me }: { me: Me }) {
   const consent = useGiveConsent();
   const del = useDeleteAll();
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState("");
 
   const deleteAll = () =>
     del.mutate(undefined, {
       onSuccess: async () => {
-        queryClient.clear();
-        await supabase.auth.signOut();
+        await clearUserData();
+        // La cuenta ya no existe en el servidor: solo cerrar localmente.
+        await supabase.auth.signOut({ scope: "local" });
       },
     });
 

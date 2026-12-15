@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { persistOptions, queryClient } from "../lib/offline.ts";
+import { OfflineBanner } from "./OfflineBanner.tsx";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { useSession } from "./useSession.ts";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
@@ -14,103 +18,110 @@ import { ConsentPage } from "../features/me/ConsentPage.tsx";
 import { BodyPhotosPage } from "../features/photos/BodyPhotosPage.tsx";
 import { StylePage } from "../features/style/StylePage.tsx";
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
-});
-
 export function App() {
   const session = useSession();
+  const userId = session?.user.id;
+  // Memo: el provider se vuelve a suscribir si cambian las opciones.
+  const persist = useMemo(() => (userId ? persistOptions(userId) : undefined), [userId]);
 
   if (session === undefined) {
     return <div className="grid h-full place-items-center text-sm opacity-60">Cargando…</div>;
   }
 
-  return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          {session ? (
-            <>
-              <Route path="/consent" element={<ConsentPage />} />
-              <Route
-                path="/onboarding"
-                element={
-                  <RequireConsent>
-                    <OnboardingPage />
-                  </RequireConsent>
-                }
-              />
-              <Route
-                path="/closet"
-                element={
-                  <RequireOnboarding>
-                    <ClosetPage />
-                  </RequireOnboarding>
-                }
-              />
-              <Route
-                path="/closet/c/:category"
-                element={
-                  <RequireOnboarding>
-                    <CategoryPage />
-                  </RequireOnboarding>
-                }
-              />
-              <Route
-                path="/closet/add"
-                element={
-                  <RequireOnboarding>
-                    <AddGarmentsPage />
-                  </RequireOnboarding>
-                }
-              />
-              <Route
-                path="/closet/archived"
-                element={
-                  <RequireOnboarding>
-                    <ArchivedPage />
-                  </RequireOnboarding>
-                }
-              />
-              <Route
-                path="/closet/g/:id"
-                element={
-                  <RequireOnboarding>
-                    <GarmentPage />
-                  </RequireOnboarding>
-                }
-              />
-              <Route
-                path="/me/style"
-                element={
-                  <RequireOnboarding>
-                    <StylePage />
-                  </RequireOnboarding>
-                }
-              />
-              <Route
-                path="/me/photos"
-                element={
-                  <RequireOnboarding>
-                    <BodyPhotosPage />
-                  </RequireOnboarding>
-                }
-              />
-              <Route
-                path="/me"
-                element={
-                  <RequireOnboarding>
-                    <ProfilePage />
-                  </RequireOnboarding>
-                }
-              />
-              <Route path="*" element={<Navigate to="/closet" replace />} />
-            </>
-          ) : (
-            <Route path="*" element={<LoginPage />} />
-          )}
-        </Routes>
-      </BrowserRouter>
-    </QueryClientProvider>
+  const router = (
+    <BrowserRouter>
+      <Routes>
+        {session ? (
+          <>
+            <Route path="/consent" element={<ConsentPage />} />
+            <Route
+              path="/onboarding"
+              element={
+                <RequireConsent>
+                  <OnboardingPage />
+                </RequireConsent>
+              }
+            />
+            <Route
+              path="/closet"
+              element={
+                <RequireOnboarding>
+                  <ClosetPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/closet/c/:category"
+              element={
+                <RequireOnboarding>
+                  <CategoryPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/closet/add"
+              element={
+                <RequireOnboarding>
+                  <AddGarmentsPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/closet/archived"
+              element={
+                <RequireOnboarding>
+                  <ArchivedPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/closet/g/:id"
+              element={
+                <RequireOnboarding>
+                  <GarmentPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/me/style"
+              element={
+                <RequireOnboarding>
+                  <StylePage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/me/photos"
+              element={
+                <RequireOnboarding>
+                  <BodyPhotosPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/me"
+              element={
+                <RequireOnboarding>
+                  <ProfilePage />
+                </RequireOnboarding>
+              }
+            />
+            <Route path="*" element={<Navigate to="/closet" replace />} />
+          </>
+        ) : (
+          <Route path="*" element={<LoginPage />} />
+        )}
+      </Routes>
+    </BrowserRouter>
+  );
+
+  // Con sesión, el caché se guarda en el equipo y el clóset abre sin red (1.15).
+  return persist ? (
+    <PersistQueryClientProvider client={queryClient} persistOptions={persist}>
+      <OfflineBanner />
+      {router}
+    </PersistQueryClientProvider>
+  ) : (
+    <QueryClientProvider client={queryClient}>{router}</QueryClientProvider>
   );
 }

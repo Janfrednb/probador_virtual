@@ -13,6 +13,7 @@ export function GarmentThumb({ g }: { g: Garment }) {
       <div className="aspect-[3/4]">
         {src && (
           <img
+            crossOrigin="anonymous"
             src={src}
             alt={g.code ?? ""}
             loading="lazy"

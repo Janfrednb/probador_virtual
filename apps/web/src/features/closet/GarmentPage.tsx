@@ -44,6 +44,7 @@ export function GarmentPage() {
         <div className="aspect-[3/4]">
           {(g?.photoUrl ?? g?.thumbUrl) && (
             <img
+              crossOrigin="anonymous"
               src={g.photoUrl ?? g.thumbUrl!}
               alt={g.code ?? ""}
               className="h-full w-full object-cover"

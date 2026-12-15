@@ -12,6 +12,12 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
+    // Scripts de Node en JS plano (la prueba e2e de la web): mezclan globales de Node y, dentro de
+    // page.evaluate, del navegador; no-undef no distingue los dos mundos.
+    files: ["**/scripts/**/*.mjs"],
+    rules: { "no-undef": "off" },
+  },
+  {
     rules: {
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },

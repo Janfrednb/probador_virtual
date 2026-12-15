@@ -52,6 +52,15 @@ corepack pnpm --filter @pv/api smoke:status      # estados de prenda: vendidas/r
 corepack pnpm --filter @pv/api smoke:delete      # consentimiento y borrar todo: 0 filas, 0 archivos, cuenta eliminada
 ```
 
+Prueba de la PWA sin red (Chrome real, sin interfaz). El service worker solo corre en la web compilada:
+
+```bash
+corepack pnpm --filter @pv/web build
+corepack pnpm --filter @pv/web exec vite preview --port 5173   # en otra terminal
+corepack pnpm --filter @pv/api dev                            # en otra terminal
+corepack pnpm --filter @pv/web e2e:offline   # instalable; sin red abre el clóset con sus fotos
+```
+
 ## Proyecto de Supabase (una sola vez)
 
 1. Crear el proyecto en supabase.com (región São Paulo, la más cercana a Colombia). Guardar la contraseña de la base.

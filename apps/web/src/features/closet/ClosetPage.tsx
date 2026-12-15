@@ -104,6 +104,7 @@ export function ClosetPage() {
                 >
                   {cover && (
                     <img
+                      crossOrigin="anonymous"
                       src={cover}
                       alt=""
                       className="absolute inset-0 h-full w-full object-cover opacity-25"

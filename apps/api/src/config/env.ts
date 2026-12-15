@@ -15,14 +15,14 @@ const EnvSchema = z
     if (env.NODE_ENV !== "production") return;
     const origins = env.WEB_ORIGIN.split(",").map((o) => o.trim());
     for (const o of origins) {
-      let ok = false;
-      try {
-        const u = new URL(o);
-        ok = u.protocol === "https:" && u.origin === o;
-      } catch {
-        ok = false;
-      }
-      if (!ok) {
+      let ok: boolean;
+    try {
+      const u = new URL(o);
+      ok = u.protocol === "https:" && u.origin === o;
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
         ctx.addIssue({
           code: "custom",
           path: ["WEB_ORIGIN"],

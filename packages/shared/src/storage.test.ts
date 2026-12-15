@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildStoragePath, isOwnedStoragePath, parseStoragePath } from "./storage.ts";
+import { buildStoragePath, isOwnedStoragePath, parseStoragePath, thumbPathFor } from "./storage.ts";
 
 const ME = "a4271479-baa9-44a9-849b-089f996237c9";
 const OTHER = "11111111-2222-4333-8444-555555555555";
@@ -16,7 +16,9 @@ test("parseStoragePath separa bucket, usuario y ruta del objeto", () => {
     bucket: "garments",
     userId: ME,
     objectPath: `${ME}/${FILE}.png`,
+    isThumb: false,
   });
+  assert.equal(parseStoragePath(`garments/${ME}/${FILE}_t.webp`)?.isThumb, true);
 });
 
 test("parseStoragePath rechaza formas raras", () => {
@@ -28,6 +30,8 @@ test("parseStoragePath rechaza formas raras", () => {
     `/garments/${ME}/${FILE}.webp`,
     `garments/${ME}/${FILE}.webp?x=1`,
     `garments/${ME.toUpperCase()}/${FILE}.webp`,
+    `garments/${ME}/${FILE}_t.jpg`,
+    `garments/${ME}/${FILE}_t_t.webp`,
     "",
   ]) {
     assert.equal(parseStoragePath(bad), null, bad);
@@ -41,4 +45,11 @@ test("isOwnedStoragePath: solo rutas propias y del bucket indicado", () => {
   assert.equal(isOwnedStoragePath(mine, ME, "body-photos"), false);
   assert.equal(isOwnedStoragePath(mine, OTHER), false);
   assert.equal(isOwnedStoragePath(`garments/${OTHER}/${FILE}.webp`, ME), false);
+});
+
+test("thumbPathFor deriva la miniatura y rechaza miniaturas", () => {
+  assert.equal(thumbPathFor(`garments/${ME}/${FILE}.jpg`), `garments/${ME}/${FILE}_t.webp`);
+  assert.equal(thumbPathFor(`garments/${ME}/${FILE}.webp`), `garments/${ME}/${FILE}_t.webp`);
+  assert.throws(() => thumbPathFor(`garments/${ME}/${FILE}_t.webp`));
+  assert.throws(() => thumbPathFor("nada"));
 });

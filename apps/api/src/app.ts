@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import compression from "compression";
 import type { Env } from "./config/env.ts";
 import { createAuthMiddleware } from "./middleware/auth.ts";
 import { loadUser } from "./middleware/loadUser.ts";
@@ -19,6 +20,7 @@ export function createApp(
   const app = express();
   app.disable("x-powered-by");
   app.use(helmet());
+  app.use(compression()); // el listado con URLs firmadas pesa ~4 veces menos
   app.use(cors({ origin: env.WEB_ORIGIN.split(","), credentials: false }));
   app.use(express.json({ limit: "1mb" })); // las fotos van directo a Storage, nunca por aquí
 

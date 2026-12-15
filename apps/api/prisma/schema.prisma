@@ -8,7 +8,7 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL")  // pooler de Supabase (pgbouncer)
+  url       = env("DATABASE_URL")  // pooler de Supabase en modo sesión (ver .env.example)
   directUrl = env("DIRECT_URL")    // conexión directa para migraciones
 }
 

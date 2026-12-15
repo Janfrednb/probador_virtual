@@ -2,14 +2,25 @@ import { Router } from "express";
 import { prisma } from "../../lib/prisma.ts";
 import type { StorageClient } from "../../lib/storage.ts";
 import { currentUser } from "../../middleware/loadUser.ts";
-import { createGarments, listGarments } from "./service.ts";
+import { createGarments, getGarment, listGarments, updateGarment } from "./service.ts";
 
 export function createGarmentsRouter(storage: StorageClient): Router {
   const router = Router();
 
-  /** GET /v1/garments → { garments } (sin vendidas ni regaladas) */
+  /** GET /v1/garments[?archived=1] → { garments } (por defecto sin vendidas ni regaladas) */
   router.get("/", async (req, res) => {
-    res.json({ garments: await listGarments(prisma, storage, currentUser(req).id) });
+    const archived = req.query.archived === "1";
+    res.json({ garments: await listGarments(prisma, storage, currentUser(req).id, { archived }) });
+  });
+
+  /** GET /v1/garments/:id → detalle con todos los campos */
+  router.get("/:id", async (req, res) => {
+    res.json(await getGarment(prisma, storage, currentUser(req).id, req.params.id));
+  });
+
+  /** PATCH /v1/garments/:id { brand?, size?, priceCop?, purchasedAt?, notes?, subcategory?, primaryColor?, fit? } */
+  router.patch("/:id", async (req, res) => {
+    res.json(await updateGarment(prisma, storage, currentUser(req).id, req.params.id, req.body));
   });
 
   /**

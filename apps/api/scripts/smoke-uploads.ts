@@ -1,14 +1,20 @@
 /**
- * Prueba de humo de POST /v1/uploads contra Supabase real y la API corriendo (pnpm dev).
+ * Prueba de humo de POST /v1/uploads contra Supabase real (levanta la API en este proceso).
  * Inicia sesión como SEED_EMAIL sin correo (enlace mágico generado por la API admin),
  * sube, comprueba los criterios de la tarea 1.5 y borra lo que subió.
  *
  *   corepack pnpm --filter @pv/api smoke:uploads
  */
 import { isOwnedStoragePath, parseStoragePath } from "@pv/shared";
+import type { AddressInfo } from "node:net";
+import { loadEnv } from "../src/config/env.ts";
+import { createApp } from "../src/app.ts";
 import { adminConfigFromEnv, adminFetch, expectOk } from "./lib/supabaseAdmin.ts";
 
-const API = process.env.SMOKE_API_URL ?? `http://localhost:${process.env.PORT ?? 4000}`;
+// API en este mismo proceso (no hace falta pnpm dev); SMOKE_API_URL para probar otra.
+const server = process.env.SMOKE_API_URL ? undefined : createApp(loadEnv()).listen(0);
+if (server) await new Promise((r) => server.once("listening", r));
+const API = process.env.SMOKE_API_URL ?? `http://localhost:${(server!.address() as AddressInfo).port}`;
 const cfg = adminConfigFromEnv();
 const email = process.env.SEED_EMAIL;
 if (!email) throw new Error("Falta SEED_EMAIL");
@@ -130,4 +136,5 @@ try {
 }
 
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");
+server?.close();
 process.exit(failures ? 1 : 0);

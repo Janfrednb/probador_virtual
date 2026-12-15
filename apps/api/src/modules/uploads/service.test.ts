@@ -66,3 +66,18 @@ test("rechaza bucket no permitido, tipo no permitido, lotes fuera de rango y rut
   assert.ok(u && isOwnedStoragePath(u.storagePath, ME));
   assert.equal(signed.length, 1);
 });
+
+test("withThumbnails firma también la miniatura _t.webp de cada foto", async () => {
+  const { storage, signed } = fakeStorage();
+  const ups = await createUploadTargets(storage, ME, {
+    bucket: "garments",
+    contentType: "image/jpeg",
+    count: 2,
+    withThumbnails: true,
+  });
+  for (const u of ups) {
+    assert.equal(u.thumb?.storagePath, u.storagePath.replace(/\.jpg$/, "_t.webp"));
+    assert.equal(u.thumb?.objectPath, u.thumb?.storagePath.replace(/^garments\//, ""));
+  }
+  assert.equal(signed.length, 4);
+});

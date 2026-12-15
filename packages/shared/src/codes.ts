@@ -53,3 +53,25 @@ export function parseOutfitFormula(formula: string): { codes: string[]; invalid:
 export function outfitSignature(codes: string[]): string {
   return [...new Set(codes)].sort().join("+");
 }
+
+/**
+ * Busca por código: "c14", "C 14" o solo "14". Coincidencia exacta primero, luego
+ * los que empiezan igual (C1 → C1, C10, C11…). Con solo número, coincide en cualquier categoría.
+ */
+export function searchByCode<T extends { code: string | null }>(items: readonly T[], raw: string): T[] {
+  const q = raw.replace(/\s+/g, "").toLowerCase();
+  if (!q) return [];
+  const exact = normalizeCode(q);
+  const onlyNumber = /^\d+$/.test(q);
+  return items
+    .filter((g) => {
+      const c = g.code?.toLowerCase() ?? "";
+      return c.startsWith(q) || (onlyNumber && c.replace(/^[a-z]+/, "") === q);
+    })
+    .sort(
+      (a, b) =>
+        Number(b.code === exact) - Number(a.code === exact) ||
+        (a.code ?? "").length - (b.code ?? "").length ||
+        (a.code ?? "").localeCompare(b.code ?? ""),
+    );
+}

@@ -5,6 +5,7 @@ import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { ClosetPage } from "../features/closet/ClosetPage.tsx";
 import { CategoryPage } from "../features/closet/CategoryPage.tsx";
 import { AddGarmentsPage } from "../features/closet/AddGarmentsPage.tsx";
+import { GarmentPage } from "../features/closet/GarmentPage.tsx";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -26,6 +27,7 @@ export function App() {
               <Route path="/closet" element={<ClosetPage />} />
               <Route path="/closet/c/:category" element={<CategoryPage />} />
               <Route path="/closet/add" element={<AddGarmentsPage />} />
+              <Route path="/closet/g/:id" element={<GarmentPage />} />
               <Route path="*" element={<Navigate to="/closet" replace />} />
             </>
           ) : (

@@ -44,3 +44,11 @@ export const STATUS_LABELS: Record<GarmentStatus, string> = {
 
 /** Estados que cuentan como "en el clóset" para armar outfits. */
 export const IN_CLOSET_STATUSES: readonly GarmentStatus[] = ["ACTIVE", "TO_FIX"];
+
+export const FIT_LABELS: Record<GarmentFit, string> = {
+  SLIM: "Slim",
+  REGULAR: "Regular",
+  RELAXED: "Relaxed",
+  BOXY: "Boxy",
+  OVERSIZE: "Oversize",
+};

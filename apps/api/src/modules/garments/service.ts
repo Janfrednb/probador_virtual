@@ -3,11 +3,14 @@ import { z } from "zod";
 import {
   GARMENT_CATEGORIES,
   MAX_UPLOADS_PER_REQUEST,
+  GARMENT_FITS,
   isOwnedStoragePath,
   parseCode,
+  parseStoragePath,
+  thumbPathFor,
   type GarmentCategory,
 } from "@pv/shared";
-import { HttpError } from "../../lib/errors.ts";
+import { HttpError, notFound } from "../../lib/errors.ts";
 import type { StorageClient } from "../../lib/storage.ts";
 import { claimExistingCode, reserveNextCode } from "./codes.ts";
 
@@ -32,6 +35,7 @@ export const GARMENT_LIST_SELECT = {
   status: true,
   photoPath: true,
   cutoutPath: true,
+  subcategory: true,
   primaryColor: true,
   fit: true,
   brand: true,
@@ -65,7 +69,7 @@ export async function createGarments(
   const seen = new Set<string>();
   const precheck = await Promise.all(
     items.map(async (item): Promise<CreateResult | null> => {
-      if (!isOwnedStoragePath(item.photoPath, userId, "garments")) {
+      if (!isOwnedStoragePath(item.photoPath, userId, "garments") || parseStoragePath(item.photoPath)?.isThumb) {
         return fail("invalid_path", "La foto no pertenece a tu cuenta");
       }
       if (seen.has(item.photoPath)) return fail("duplicate_in_batch", "Foto repetida en el lote");
@@ -131,7 +135,7 @@ async function createOne(
         },
         select: GARMENT_LIST_SELECT,
       });
-    });
+    }, { maxWait: 10_000, timeout: 15_000 });
     return { ok: true, created: true, garment };
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
@@ -149,27 +153,102 @@ async function createOne(
   }
 }
 
-/** Inventario: todo menos vendidas y regaladas (1.13), con URLs firmadas de 1 h. */
-export async function listGarments(db: PrismaClient, storage: StorageClient, userId: string) {
-  const rows = await db.garment.findMany({
-    where: { userId, status: { notIn: ["SOLD", "GIVEN"] } },
-    select: GARMENT_LIST_SELECT,
-  });
-  rows.sort((a, b) => codeOrder(a.code) - codeOrder(b.code) || a.createdAt.getTime() - b.createdAt.getTime());
+/**
+ * Firma las imágenes (1 h). En el listado (`full: false`) solo la miniatura, y la foto
+ * completa únicamente si la prenda no tiene miniatura: la respuesta pesa la mitad.
+ */
+async function withUrls<T extends { photoPath: string; cutoutPath: string | null }>(
+  storage: StorageClient,
+  rows: T[],
+  { full }: { full: boolean },
+) {
+  const thumbs = rows.map((g) => thumbPathFor(g.photoPath));
+  const first = rows.flatMap((g, i) => [thumbs[i]!, ...(full ? [g.photoPath] : []), ...(g.cutoutPath ? [g.cutoutPath] : [])]);
+  const urls = first.length > 0 ? await storage.createSignedReadUrls(first, 3600) : new Map<string, string>();
+  // Prendas sin _t.webp (subidas antes de las miniaturas o si falló): se firma la foto.
+  const missing = full ? [] : rows.filter((_, i) => !urls.has(thumbs[i]!)).map((g) => g.photoPath);
+  if (missing.length > 0) for (const [k, v] of await storage.createSignedReadUrls(missing, 3600)) urls.set(k, v);
 
-  const urls =
-    rows.length > 0
-      ? await storage.createSignedReadUrls(
-          rows.flatMap((g) => [g.photoPath, ...(g.cutoutPath ? [g.cutoutPath] : [])]),
-          3600,
-        )
-      : new Map<string, string>();
-
-  return rows.map(({ photoPath, cutoutPath, ...g }) => ({
+  return rows.map(({ photoPath, cutoutPath, ...g }, i) => ({
     ...g,
+    thumbUrl: urls.get(thumbs[i]!) ?? null,
     photoUrl: urls.get(photoPath) ?? null,
     cutoutUrl: cutoutPath ? (urls.get(cutoutPath) ?? null) : null,
   }));
+}
+
+/**
+ * Inventario. Por defecto todo menos vendidas y regaladas (1.13);
+ * con `archived` solo esas. Orden: número de código y luego fecha.
+ */
+export async function listGarments(
+  db: PrismaClient,
+  storage: StorageClient,
+  userId: string,
+  opts: { archived?: boolean } = {},
+) {
+  const rows = await db.garment.findMany({
+    where: { userId, status: opts.archived ? { in: ["SOLD", "GIVEN"] } : { notIn: ["SOLD", "GIVEN"] } },
+    select: GARMENT_LIST_SELECT,
+  });
+  rows.sort((a, b) => codeOrder(a.code) - codeOrder(b.code) || a.createdAt.getTime() - b.createdAt.getTime());
+  return withUrls(storage, rows, { full: false });
+}
+
+const DETAIL_OMIT = { aiTags: true, tagHash: true, userId: true } satisfies Prisma.GarmentOmit;
+
+export async function getGarment(db: PrismaClient, storage: StorageClient, userId: string, id: string) {
+  if (!z.uuid().safeParse(id).success) throw notFound("Prenda no encontrada");
+  const g = await db.garment.findFirst({ where: { id, userId }, omit: DETAIL_OMIT });
+  if (!g) throw notFound("Prenda no encontrada");
+  const [withUrl] = await withUrls(storage, [g], { full: true });
+  return withUrl!;
+}
+
+const optText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === "" ? null : v))
+    .nullable();
+
+/** Campos opcionales del detalle (1.12). Estado y código van por su cuenta (1.13). */
+export const UpdateGarmentSchema = z
+  .object({
+    brand: optText(60),
+    size: optText(20),
+    priceCop: z.number().int().min(0).max(50_000_000).nullable(),
+    purchasedAt: z.iso
+      .date()
+      .transform((d) => new Date(`${d}T00:00:00Z`))
+      .nullable(),
+    notes: optText(500),
+    subcategory: optText(60),
+    primaryColor: optText(40).transform((v) => v?.toLowerCase() ?? null),
+    fit: z.enum(GARMENT_FITS).nullable(),
+  })
+  .partial()
+  .strict();
+
+/** Si el usuario corrige color, fit o subcategoría, la IA (F2) ya no los sobreescribe. */
+const TAG_FIELDS = ["primaryColor", "fit", "subcategory"] as const;
+
+export async function updateGarment(
+  db: PrismaClient,
+  storage: StorageClient,
+  userId: string,
+  id: string,
+  rawInput: unknown,
+) {
+  const data = UpdateGarmentSchema.parse(rawInput);
+  await getGarment(db, storage, userId, id); // 404 si no es suya
+  const touchesTags = TAG_FIELDS.some((f) => f in data);
+  await db.garment.update({
+    where: { id },
+    data: { ...data, ...(touchesTags ? { tagsSource: "MANUAL" as const } : {}) },
+  });
+  return getGarment(db, storage, userId, id);
 }
 
 function codeOrder(code: string | null): number {

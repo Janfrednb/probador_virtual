@@ -38,6 +38,13 @@ Comprobaciones:
 corepack pnpm typecheck
 corepack pnpm lint
 corepack pnpm --filter @pv/shared test
+corepack pnpm --filter @pv/api test
+
+# Pruebas de humo contra Supabase real (levantan la API en su propio proceso y usan
+# un usuario temporal que se borra al final; no tocan tus datos)
+corepack pnpm --filter @pv/api smoke:uploads
+corepack pnpm --filter @pv/api smoke:garments
+corepack pnpm --filter @pv/api smoke:inventory   # 150 prendas: tiempo y tamaño del listado
 ```
 
 ## Proyecto de Supabase (una sola vez)

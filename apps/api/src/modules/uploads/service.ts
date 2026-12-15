@@ -5,6 +5,7 @@ import {
   UPLOAD_BUCKETS,
   UPLOAD_CONTENT_TYPES,
   buildStoragePath,
+  thumbPathFor,
   type UploadContentType,
 } from "@pv/shared";
 import type { StorageClient } from "../../lib/storage.ts";
@@ -13,6 +14,8 @@ export const CreateUploadsSchema = z.object({
   bucket: z.enum(UPLOAD_BUCKETS),
   contentType: z.enum(Object.keys(UPLOAD_CONTENT_TYPES) as [UploadContentType, ...UploadContentType[]]),
   count: z.number().int().min(1).max(MAX_UPLOADS_PER_REQUEST).default(1),
+  /** Firma también la miniatura de cada foto (`{uuid}_t.webp`), para la grilla del inventario. */
+  withThumbnails: z.boolean().default(false),
 });
 export type CreateUploadsInput = z.input<typeof CreateUploadsSchema>;
 
@@ -24,6 +27,7 @@ export interface UploadTarget {
   objectPath: string;
   signedUploadUrl: string;
   token: string;
+  thumb?: { storagePath: string; objectPath: string; signedUploadUrl: string; token: string };
 }
 
 /**
@@ -35,12 +39,25 @@ export async function createUploadTargets(
   userId: string,
   rawInput: unknown,
 ): Promise<UploadTarget[]> {
-  const { bucket, contentType, count } = CreateUploadsSchema.parse(rawInput);
+  const { bucket, contentType, count, withThumbnails } = CreateUploadsSchema.parse(rawInput);
+  const objectPath = (sp: string) => sp.slice(bucket.length + 1);
   return Promise.all(
-    Array.from({ length: count }, async () => {
+    Array.from({ length: count }, async (): Promise<UploadTarget> => {
       const storagePath = buildStoragePath(bucket, userId, randomUUID(), contentType);
-      const signed = await storage.createSignedUpload(storagePath);
-      return { storagePath, bucket, objectPath: storagePath.slice(bucket.length + 1), ...signed };
+      const thumbPath = withThumbnails ? thumbPathFor(storagePath) : undefined;
+      const [signed, thumbSigned] = await Promise.all([
+        storage.createSignedUpload(storagePath),
+        thumbPath ? storage.createSignedUpload(thumbPath) : undefined,
+      ]);
+      return {
+        storagePath,
+        bucket,
+        objectPath: objectPath(storagePath),
+        ...signed,
+        ...(thumbPath && thumbSigned
+          ? { thumb: { storagePath: thumbPath, objectPath: objectPath(thumbPath), ...thumbSigned } }
+          : {}),
+      };
     }),
   );
 }

@@ -16,11 +16,15 @@ declare global {
 export const loadUser: RequestHandler = async (req, _res, next) => {
   if (!req.auth) return next(unauthorized());
   try {
-    req.user = await prisma.user.upsert({
-      where: { authId: req.auth.authId },
-      create: { authId: req.auth.authId },
-      update: {},
-    });
+    // Lo normal es que ya exista: una sola consulta. El upsert solo en el primer acceso
+    // (y cubre dos primeras peticiones simultáneas).
+    req.user =
+      (await prisma.user.findUnique({ where: { authId: req.auth.authId } })) ??
+      (await prisma.user.upsert({
+        where: { authId: req.auth.authId },
+        create: { authId: req.auth.authId },
+        update: {},
+      }));
     next();
   } catch (err) {
     next(err);

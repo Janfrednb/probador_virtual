@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
-import { CATEGORY_LABELS, CATEGORY_PREFIX, GARMENT_CATEGORIES } from "@pv/shared";
+import { Link, useNavigate } from "react-router";
+import { CATEGORY_LABELS, CATEGORY_PREFIX, GARMENT_CATEGORIES, normalizeCode, searchByCode } from "@pv/shared";
 import { api } from "../../lib/api.ts";
 import { supabase } from "../../lib/supabase.ts";
 import { useGarments } from "./garments.ts";
+import { GarmentThumb } from "./GarmentThumb.tsx";
 
 interface Me {
   id: string;
@@ -15,6 +17,9 @@ interface Me {
 export function ClosetPage() {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/v1/me") });
   const garments = useGarments();
+  const [q, setQ] = useState("");
+  const navigate = useNavigate();
+  const hits = q.trim() ? searchByCode(garments.data ?? [], q) : null;
 
   const countBy = (cat: string) => garments.data?.filter((g) => g.category === cat).length ?? 0;
   const total = garments.data?.length ?? 0;
@@ -34,10 +39,44 @@ export function ClosetPage() {
         </button>
       </header>
 
+      <form
+        className="mt-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const exact = hits?.find((g) => g.code === normalizeCode(q));
+          if (exact) navigate(`/closet/g/${exact.id}`);
+        }}
+      >
+        <input
+          type="search"
+          inputMode="text"
+          autoCapitalize="characters"
+          autoComplete="off"
+          placeholder="Buscar por código: C14, P4…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          className="w-full rounded-full bg-arena px-4 py-2.5 text-sm placeholder:opacity-50 focus:ring-2 focus:ring-camel focus:outline-none"
+        />
+      </form>
+
+      {hits ? (
+        hits.length === 0 ? (
+          <p className="mt-6 text-sm opacity-60">Ninguna prenda con el código “{q.trim()}”.</p>
+        ) : (
+          <ul className="mt-5 grid grid-cols-3 gap-2">
+            {hits.slice(0, 30).map((g) => (
+              <li key={g.id}>
+                <GarmentThumb g={g} />
+              </li>
+            ))}
+          </ul>
+        )
+      ) : (
       <ul className="mt-6 grid grid-cols-2 gap-3">
         {GARMENT_CATEGORIES.map((cat) => {
           const n = countBy(cat);
-          const cover = garments.data?.find((g) => g.category === cat && g.photoUrl)?.photoUrl;
+          const first = garments.data?.find((g) => g.category === cat && (g.thumbUrl ?? g.photoUrl));
+          const cover = first?.thumbUrl ?? first?.photoUrl;
           return (
             <li key={cat}>
               <Link
@@ -57,6 +96,7 @@ export function ClosetPage() {
           );
         })}
       </ul>
+      )}
 
       <Link
         to="/closet/add"

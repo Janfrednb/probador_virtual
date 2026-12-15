@@ -93,6 +93,7 @@ export function AddGarmentsPage() {
       const uploaded = await uploadPhotos(
         "garments",
         toUpload.map((i) => i.file),
+        { thumbnails: true },
       );
       uploaded.forEach((r, k) => {
         const it = toUpload[k]!;

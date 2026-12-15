@@ -1,21 +1,12 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { CATEGORY_LABELS, CATEGORY_PREFIX, GARMENT_CATEGORIES, normalizeCode, searchByCode } from "@pv/shared";
-import { api } from "../../lib/api.ts";
-import { supabase } from "../../lib/supabase.ts";
+import { useMe } from "../me/me.ts";
 import { useGarments } from "./garments.ts";
 import { GarmentThumb } from "./GarmentThumb.tsx";
 
-interface Me {
-  id: string;
-  displayName: string | null;
-  city: string;
-  monthlyBudgetCop: number;
-}
-
 export function ClosetPage() {
-  const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/v1/me") });
+  const me = useMe();
   const garments = useGarments();
   const [q, setQ] = useState("");
   const navigate = useNavigate();
@@ -28,15 +19,17 @@ export function ClosetPage() {
     <main className="mx-auto max-w-md px-5 pt-6 pb-28">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Mi clóset</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {me.data?.displayName ? `Clóset de ${me.data.displayName}` : "Mi clóset"}
+          </h1>
           <p className="text-sm opacity-60">
             {me.isPending ? "…" : me.isError ? "Sin conexión con la API" : me.data.city}
             {garments.data ? ` · ${total} ${total === 1 ? "prenda" : "prendas"}` : ""}
           </p>
         </div>
-        <button onClick={() => supabase.auth.signOut()} className="text-sm underline opacity-60">
-          Salir
-        </button>
+        <Link to="/me" className="text-sm underline opacity-60">
+          Mis datos
+        </Link>
       </header>
 
       <form

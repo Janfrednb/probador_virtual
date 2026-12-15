@@ -132,6 +132,8 @@ model User {
   stylesDisliked  String[]
   references      String[]     // URLs o descripciones de referencia
   preferredStores String[]     // Koaj, H&M, Pull&Bear...
+  declaredRules   String[]     // reglas que el usuario ya usa, en sus palabras (entrada del perfil con IA, F2)
+  onboardedAt     DateTime?    // null = falta completar el onboarding
   consents        Json?        // { service: { v: 1, at: "..." }, research: false }
   dailyTryOnLimit Int          @default(15)
   createdAt       DateTime     @default(now())

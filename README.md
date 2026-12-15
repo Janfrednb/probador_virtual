@@ -45,6 +45,7 @@ corepack pnpm --filter @pv/api test
 corepack pnpm --filter @pv/api smoke:uploads
 corepack pnpm --filter @pv/api smoke:garments
 corepack pnpm --filter @pv/api smoke:inventory   # 150 prendas: tiempo y tamaño del listado
+corepack pnpm --filter @pv/api smoke:me          # onboarding paso a paso
 ```
 
 ## Proyecto de Supabase (una sola vez)

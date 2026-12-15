@@ -6,6 +6,9 @@ import { ClosetPage } from "../features/closet/ClosetPage.tsx";
 import { CategoryPage } from "../features/closet/CategoryPage.tsx";
 import { AddGarmentsPage } from "../features/closet/AddGarmentsPage.tsx";
 import { GarmentPage } from "../features/closet/GarmentPage.tsx";
+import { OnboardingPage } from "../features/me/OnboardingPage.tsx";
+import { ProfilePage } from "../features/me/ProfilePage.tsx";
+import { RequireOnboarding } from "../features/me/RequireOnboarding.tsx";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -24,10 +27,47 @@ export function App() {
         <Routes>
           {session ? (
             <>
-              <Route path="/closet" element={<ClosetPage />} />
-              <Route path="/closet/c/:category" element={<CategoryPage />} />
-              <Route path="/closet/add" element={<AddGarmentsPage />} />
-              <Route path="/closet/g/:id" element={<GarmentPage />} />
+              <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route
+                path="/closet"
+                element={
+                  <RequireOnboarding>
+                    <ClosetPage />
+                  </RequireOnboarding>
+                }
+              />
+              <Route
+                path="/closet/c/:category"
+                element={
+                  <RequireOnboarding>
+                    <CategoryPage />
+                  </RequireOnboarding>
+                }
+              />
+              <Route
+                path="/closet/add"
+                element={
+                  <RequireOnboarding>
+                    <AddGarmentsPage />
+                  </RequireOnboarding>
+                }
+              />
+              <Route
+                path="/closet/g/:id"
+                element={
+                  <RequireOnboarding>
+                    <GarmentPage />
+                  </RequireOnboarding>
+                }
+              />
+              <Route
+                path="/me"
+                element={
+                  <RequireOnboarding>
+                    <ProfilePage />
+                  </RequireOnboarding>
+                }
+              />
               <Route path="*" element={<Navigate to="/closet" replace />} />
             </>
           ) : (

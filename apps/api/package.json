@@ -16,7 +16,8 @@
     "storage:setup": "tsx --env-file-if-exists=.env scripts/setup-storage.ts",
     "smoke:uploads": "tsx --env-file-if-exists=.env scripts/smoke-uploads.ts",
     "smoke:garments": "tsx --env-file-if-exists=.env scripts/smoke-garments.ts",
-    "smoke:inventory": "tsx --env-file-if-exists=.env scripts/smoke-inventory.ts"
+    "smoke:inventory": "tsx --env-file-if-exists=.env scripts/smoke-inventory.ts",
+    "smoke:me": "tsx --env-file-if-exists=.env scripts/smoke-me.ts"
   },
   "prisma": {
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts"

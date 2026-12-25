@@ -29,7 +29,11 @@ export function createJobHandlers(deps: {
         await planTrip({ db: deps.db, ai: aiDeps }, tripId);
       } catch (err) {
         if (err instanceof PermanentJobError || job.attempts >= job.maxAttempts) {
-          await giveUpPlan(deps.db, tripId);
+          await giveUpPlan(
+            deps.db,
+            tripId,
+            err instanceof PermanentJobError ? err.message : undefined,
+          );
         }
         throw err;
       }

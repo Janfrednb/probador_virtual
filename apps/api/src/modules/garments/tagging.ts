@@ -7,6 +7,7 @@ import { AiRefusalError, runStructured, type AiDeps } from "../ai/service.ts";
 import { TAG_GARMENT_SYSTEM, TAG_GARMENT_VERSION, tagGarmentInstruction } from "../ai/prompts.ts";
 import { PermanentJobError } from "../jobs/queue.ts";
 import { activateGarment } from "./activate.ts";
+import { AiQuotaError } from "../ai/usage.ts";
 
 /**
  * Etiquetado de prendas (2.4): la IA mira la foto y llena tipo, color, estampado, fit, tela,
@@ -174,7 +175,8 @@ async function applyTags(deps: TagDeps, garmentId: string): Promise<"ai" | "cach
       maxTokens: 2000,
     });
   } catch (err) {
-    if (err instanceof AiRefusalError) throw new PermanentJobError(err.message);
+    if (err instanceof AiRefusalError || err instanceof AiQuotaError)
+      throw new PermanentJobError(err.message);
     throw err;
   }
 

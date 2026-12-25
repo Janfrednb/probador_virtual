@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { prisma } from "../../lib/prisma.ts";
 import { HttpError } from "../../lib/errors.ts";
 import type { AiDeps } from "./service.ts";
+import { assertAiQuota } from "./usage.ts";
 
 let deps: AiDeps | undefined;
 
@@ -16,6 +17,7 @@ export function aiDeps(): AiDeps {
   deps ??= {
     client: new Anthropic(),
     log: (row) => prisma.aiCallLog.create({ data: row }),
+    guard: (userId) => assertAiQuota(prisma, userId),
   };
   return deps;
 }

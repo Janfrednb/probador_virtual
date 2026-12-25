@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { ApiError } from "../../lib/api.ts";
 import { CATEGORY_LABELS, TRIP_CLIMATE_LABELS, TRIP_OCCASION_LABELS } from "@pv/shared";
 import {
   dayLabel,
@@ -83,6 +84,9 @@ function ErrorBox({ t }: { t: TripDetail }) {
       >
         Intentar de nuevo
       </button>
+      {replan.error instanceof ApiError && (
+        <p className="mt-2 text-sm text-terracota">{replan.error.message}</p>
+      )}
     </div>
   );
 }
@@ -154,7 +158,9 @@ function Outfits({ t }: { t: TripDetail }) {
       </ul>
       {swap.isError && (
         <p className="mt-3 text-sm text-terracota">
-          No se pudo cambiar la pinta. Intenta de nuevo.
+          {swap.error instanceof ApiError
+            ? swap.error.message
+            : "No se pudo cambiar la pinta. Intenta de nuevo."}
         </p>
       )}
       {t.gaps.length > 0 && (

@@ -8,6 +8,7 @@ import { prisma } from "../../lib/prisma.ts";
 import type { StorageClient } from "../../lib/storage.ts";
 import { currentUser } from "../../middleware/loadUser.ts";
 import { deleteAllUserData } from "./deleteAll.ts";
+import { aiUsageReport } from "../ai/usage.ts";
 
 /** Lo que ve el cliente: sin authId ni campos internos. */
 const ME_SELECT = {
@@ -72,6 +73,11 @@ export function createMeRouter(deps: { storage: StorageClient; authAdmin: AuthAd
   router.get("/", async (req, res) => {
     const { id } = currentUser(req);
     res.json(view(await prisma.user.findUniqueOrThrow({ where: { id }, select: ME_SELECT })));
+  });
+
+  /** GET /v1/me/ai-usage → usos de hoy (con el tope) y costo estimado del mes (2.13). */
+  router.get("/ai-usage", async (req, res) => {
+    res.json(await aiUsageReport(prisma, currentUser(req).id));
   });
 
   /** Guarda cualquier subconjunto de los datos del onboarding; cada paso guarda lo suyo. */

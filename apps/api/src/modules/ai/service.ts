@@ -47,6 +47,8 @@ export interface AiClient {
 export interface AiDeps {
   client: AiClient;
   log: (row: AiCallLogRow) => Promise<unknown>;
+  /** Antes de cada llamada (2.13: tope diario). Lanza para no llamar. */
+  guard?: (userId: string) => Promise<void>;
 }
 
 export interface RunStructuredOpts<T extends z.ZodType> {
@@ -88,6 +90,7 @@ export async function runStructured<T extends z.ZodType>(
   let tokenRetries = 1;
 
   for (;;) {
+    if (opts.userId && deps.guard) await deps.guard(opts.userId);
     const started = Date.now();
     // create (no parse): así un JSON inválido no lanza antes de registrar los tokens.
     const response = await deps.client.beta.messages.create({

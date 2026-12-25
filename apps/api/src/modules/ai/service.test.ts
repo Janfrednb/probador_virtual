@@ -114,3 +114,19 @@ test("con fallback se lee solo lo que escribió el último modelo", async () => 
   ]);
   assert.deepEqual(await runStructured(f.deps, opts), { color: "rojo", formality: 3 });
 });
+
+test("2.13: el guard corre antes de llamar y puede impedir la llamada", async () => {
+  const ok = { stop: "end_turn", content: [text('{"color":"beige","formality":2}')] };
+  const f = fake([ok]);
+  const blocked = {
+    ...f.deps,
+    guard: async () => {
+      throw new Error("tope");
+    },
+  };
+  await assert.rejects(runStructured(blocked, opts), /tope/);
+  assert.equal(f.calls.length, 0);
+  // Sin userId (scripts internos) no se aplica
+  await runStructured(blocked, { ...opts, userId: null });
+  assert.equal(f.calls.length, 1);
+});

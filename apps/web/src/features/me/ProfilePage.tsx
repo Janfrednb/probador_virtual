@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { PrivacySection } from "./PrivacySection.tsx";
 import { InstallCard } from "./InstallCard.tsx";
+import { AiUsageCard } from "./AiUsageCard.tsx";
 import { supabase } from "../../lib/supabase.ts";
 import { BasicsSection, RulesSection, TastesSection, WeekSection } from "./sections.tsx";
 import {
@@ -58,6 +59,7 @@ export function ProfilePage() {
         </span>
         <span aria-hidden>→</span>
       </Link>
+      <AiUsageCard />
       <InstallCard />
       {me.isPending ? (
         <p className="mt-6 text-sm opacity-60">Cargando…</p>

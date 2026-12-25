@@ -12,6 +12,7 @@ import { buildContext } from "../ai/context.ts";
 import { PLAN_TRIP_SYSTEM, PLAN_TRIP_VERSION } from "../ai/prompts.ts";
 import { AiRefusalError, runStructured, type AiDeps } from "../ai/service.ts";
 import { PermanentJobError } from "../jobs/queue.ts";
+import { AiQuotaError } from "../ai/usage.ts";
 
 export const TRIP_PLAN_JOB = "trip.plan";
 export const TRIP_SWAP_JOB = "trip.swap";
@@ -290,7 +291,8 @@ export async function planTrip(
         maxTokens: 6000,
       });
     } catch (err) {
-      if (err instanceof AiRefusalError) throw new PermanentJobError(err.message);
+      if (err instanceof AiRefusalError || err instanceof AiQuotaError)
+        throw new PermanentJobError(err.message);
       throw err;
     }
     const v = validatePlan(result, { dayIndexes: target, inventory, banned });
@@ -325,12 +327,12 @@ export async function planTrip(
 }
 
 /** El trabajo se rindió: el viaje queda en ERROR con un mensaje para la persona. */
-export async function giveUpPlan(db: PrismaClient, tripId: string): Promise<void> {
+export async function giveUpPlan(db: PrismaClient, tripId: string, reason?: string): Promise<void> {
   await db.trip.updateMany({
     where: { id: tripId, planStatus: { not: "READY" } },
     data: {
       planStatus: "ERROR",
-      planError: "No se pudo armar el plan. Intenta de nuevo en un rato.",
+      planError: reason ?? "No se pudo armar el plan. Intenta de nuevo en un rato.",
     },
   });
 }

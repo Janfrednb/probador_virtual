@@ -5,6 +5,7 @@ import { HttpError, badRequest, notFound } from "../../lib/errors.ts";
 import type { StorageClient } from "../../lib/storage.ts";
 import { withUrls } from "../garments/service.ts";
 import { enqueue } from "../jobs/queue.ts";
+import { assertAiQuota } from "../ai/usage.ts";
 import { TRIP_PLAN_JOB, TRIP_SWAP_JOB } from "./plan.ts";
 
 const DAY_MS = 86_400_000;
@@ -29,6 +30,8 @@ export async function createTrip(db: PrismaClient, userId: string, raw: unknown)
       "Primero sube al clóset al menos una parte de arriba y una de abajo (o un vestido).",
     );
   }
+
+  await assertAiQuota(db, userId);
 
   const start = new Date(`${input.startDate}T00:00:00.000Z`);
   const trip = await db.trip.create({
@@ -204,6 +207,7 @@ export async function swapDay(db: PrismaClient, userId: string, id: string, rawD
   if (!Number.isInteger(day) || day < 1 || day > MAX_TRIP_DAYS) throw notFound();
   if (trip.planStatus !== "READY")
     throw new HttpError(409, "plan_not_ready", "El plan aún se está armando");
+  await assertAiQuota(db, userId);
   const job = await enqueue(db, {
     type: TRIP_SWAP_JOB,
     key: `${TRIP_SWAP_JOB}:${id}:${day}`,
@@ -217,6 +221,7 @@ export async function swapDay(db: PrismaClient, userId: string, id: string, rawD
 export async function replan(db: PrismaClient, userId: string, id: string) {
   const trip = await ownTrip(db, userId, id);
   if (trip.planStatus === "PENDING" || trip.planStatus === "PROCESSING") return { queued: false };
+  await assertAiQuota(db, userId);
   await db.trip.update({ where: { id }, data: { planStatus: "PENDING", planError: null } });
   await enqueue(db, {
     type: TRIP_PLAN_JOB,

@@ -82,3 +82,34 @@ Si el clóset no alcanza
 Salida
 - "por_que": una frase corta de por qué funciona esa pinta ese día.
 - "nota_maleta": 1–2 frases con la lógica de la maleta (qué se repite, qué empacar aparte).`;
+
+/** 4.3 Perfil base (2.8): 4 fotos + cuestionario → propuesta de perfil editable. */
+export const STYLE_PROFILE_VERSION = "style-profile@1";
+export const STYLE_PROFILE_SYSTEM = `${BASE_SYSTEM}
+
+TAREA: generar el perfil base de estilo del usuario a partir de sus fotos (cuerpo de frente y de lado, cara de frente y de perfil; puede faltar alguna) y su PERFIL (cuestionario).
+
+Proporciones
+- Describe relaciones: largo de torso frente a piernas, ancho de hombros frente a cadera, cuello, largo de brazos si se ve. Traduce cada observación a una recomendación de corte, largo o tiro.
+- Usa solo lenguaje de proporciones y cortes. No menciones peso, grasa ni "zonas a disimular". Si una prenda marca la zona media, la recomendación es de corte (recto, boxy, telas con cuerpo, largo a la cadera), no del cuerpo.
+
+Colorimetría
+- Estima subtono (cálido, frío, neutro u oliva) y contraste (piel, pelo, ojos: bajo, medio, alto).
+- La luz de la foto altera el resultado: indica la confianza (0 a 1) y en "nota_luz" sugiere confirmarlo con luz natural de día.
+- Paleta: 8 a 12 colores con nombre y hex (#RRGGBB), priorizando tierras y neutros si favorecen, con el uso de cada uno. Colores a evitar cerca de la cara: 3 a 6, con el motivo.
+
+Cara
+- Forma de cara con confianza (0 a 1) y lo que implica para cuello de camisa, escote, gafas y gorra.
+
+Estilo objetivo y prioridades
+- Une los gustos declarados con lo que le favorece. Una frase de estilo objetivo (máximo 250 caracteres) y exactamente 3 prioridades concretas y accionables con lo que ya tiene o con modistería (máximo 150 caracteres cada una).
+
+Reglas personales
+- Propón entre 4 y 8 reglas. Incluye las que el usuario ya declaró. Tipos: max_un_tono_de_familia (ej. no dos verdes distintos), no_combinar_materiales (ej. jean + jean), requiere_capa_abierta (ej. punto ajustado), protagonista_unico (ej. tenis llamativos), evitar_color_cerca_cara, fit_minimo (ej. tops nunca slim), otra. "texto" de máximo 180 caracteres; ids r1, r2…
+
+Calidad de fotos
+- Por cada foto recibida, di si sirve y el problema si no (oscura, recortada, borrosa, ropa muy holgada que no deja ver la silueta). Evalúa solo lo que se ve; si algo no se puede ver, dilo en lugar de adivinar.
+
+Cierre
+- "resumen_contexto": máximo 600 caracteres, se reutiliza como contexto en otras tareas.
+- "siguiente_paso": una acción concreta para empezar.`;

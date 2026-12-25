@@ -11,6 +11,7 @@ import {
   type RuleType,
 } from "@pv/shared";
 import { useMe } from "../me/me.ts";
+import { AiProfilePanel } from "./AiProfilePanel.tsx";
 import {
   useDeleteStyleProfile,
   useSaveStyleProfile,
@@ -60,7 +61,7 @@ function draftFrom(p: StyleProfile | null): Draft {
   };
 }
 
-/** Mi estilo (1.9): perfil editable a mano. En la Fase 2 la IA propone uno y se edita aquí mismo. */
+/** Mi estilo: perfil editable a mano (1.9) y propuesto por la IA desde tus fotos (2.8/2.9). */
 export function StylePage() {
   const profile = useStyleProfile();
   return (
@@ -70,15 +71,18 @@ export function StylePage() {
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Mi estilo</h1>
       <p className="mt-1 text-sm opacity-60">
-        Tu guía para armar outfits y decidir compras. Por ahora la llenas tú; más adelante la IA te
-        propondrá una a partir de tus fotos y podrás editarla aquí.
+        Tu guía para armar outfits y decidir compras. La IA te propone una a partir de tus fotos y
+        aquí la editas como quieras.
       </p>
       {profile.isPending ? (
         <p className="mt-6 text-sm opacity-60">Cargando…</p>
       ) : profile.isError ? (
         <p className="mt-6 text-sm text-terracota">No se pudo cargar tu perfil.</p>
       ) : (
-        <Editor key={profile.data?.updatedAt ?? "nuevo"} profile={profile.data} />
+        <>
+          <AiProfilePanel profile={profile.data} />
+          <Editor key={profile.data?.updatedAt ?? "nuevo"} profile={profile.data} />
+        </>
       )}
     </main>
   );

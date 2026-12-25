@@ -37,6 +37,7 @@ function toView(p: StyleProfile) {
     rules: (p.rules as unknown as StoredRule[]) ?? [],
     faceShape: p.faceShape,
     proportions: p.proportions,
+    summary: p.summary,
     editedByUser: p.editedByUser,
     aiVersion: p.aiVersion,
     updatedAt: p.updatedAt,
@@ -45,7 +46,7 @@ function toView(p: StyleProfile) {
 export type ProfileView = ReturnType<typeof toView>;
 
 /** Asigna id a las reglas nuevas, sin repetir los existentes. */
-function withIds(rules: ProfileRule[]): StoredRule[] {
+export function withIds(rules: ProfileRule[]): StoredRule[] {
   const used = new Set(rules.flatMap((r) => (r.id ? [r.id] : [])));
   return rules.map((r) => {
     if (r.id) return r as StoredRule;

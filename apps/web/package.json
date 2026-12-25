@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
     "e2e:offline": "node scripts/e2e-offline.mjs",
-    "e2e:trip": "node scripts/e2e-trip.mjs"
+    "e2e:trip": "node scripts/e2e-trip.mjs",
+    "e2e:profile": "node scripts/e2e-profile.mjs"
   },
   "dependencies": {
     "@pv/shared": "workspace:*",

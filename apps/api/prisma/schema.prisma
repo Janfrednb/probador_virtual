@@ -155,6 +155,7 @@ model User {
   aiCalls         AiCallLog[]
   jobs            Job[]
   trips           Trip[]
+  profileDraft    ProfileGeneration?
 }
 
 model StyleProfile {
@@ -176,6 +177,19 @@ model StyleProfile {
   editedByUser   Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+// 2.8: última propuesta de perfil de la IA. Se acepta por bloques en StyleProfile (2.9).
+model ProfileGeneration {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @unique @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status     JobStatus @default(PENDING)
+  result     Json?     // StyleProfileResult validado
+  error      String?
+  aiVersion  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }
 
 model BodyPhoto {

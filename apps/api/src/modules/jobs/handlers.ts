@@ -4,6 +4,7 @@ import { aiDeps } from "../ai/client.ts";
 import { TAG_JOB, giveUpTagging, tagGarment } from "../garments/tagging.ts";
 import { PermanentJobError, type JobHandler } from "./queue.ts";
 import { TRIP_PLAN_JOB, TRIP_SWAP_JOB, giveUpPlan, planTrip } from "../trips/plan.ts";
+import { PROFILE_JOB, generateProfile, giveUpGeneration } from "../profile/generate.ts";
 
 /** Trabajos que procesa el worker, por tipo. 2.6 sumará garment.removeBg. */
 export function createJobHandlers(deps: {
@@ -32,6 +33,21 @@ export function createJobHandlers(deps: {
           await giveUpPlan(
             deps.db,
             tripId,
+            err instanceof PermanentJobError ? err.message : undefined,
+          );
+        }
+        throw err;
+      }
+    },
+    [PROFILE_JOB]: async (job) => {
+      const { userId } = job.payload as { userId: string };
+      try {
+        await generateProfile({ ...deps, ai: aiDeps }, userId);
+      } catch (err) {
+        if (err instanceof PermanentJobError || job.attempts >= job.maxAttempts) {
+          await giveUpGeneration(
+            deps.db,
+            userId,
             err instanceof PermanentJobError ? err.message : undefined,
           );
         }

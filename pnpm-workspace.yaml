@@ -8,3 +8,5 @@ allowBuilds:
   "@prisma/engines": true
   prisma: true
   esbuild: true
+  # Viene con onnxruntime-web (2.6); su script solo revisa versiones: no hace falta.
+  protobufjs: false

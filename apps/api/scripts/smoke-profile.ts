@@ -1,144 +1,214 @@
 /**
- * Criterio de la 2.8/2.9 con la IA real y fotos dibujadas (un maniquí, no una persona):
- * - genera el perfil por la cola en < 60 s y, sin perfil previo, lo aplica completo;
- * - nada habla del cuerpo (peso, defectos…), solo proporciones y cortes;
- * - si la persona ya editó, la nueva propuesta NO pisa nada hasta aceptar un bloque.
- * Hace 2 llamadas a Claude (unos centavos). Usuario temporal, se borra al final.
+ * Prueba de humo del perfil de estilo manual (1.9) contra Supabase real.
+ * Levanta la API en este proceso y usa un usuario temporal que borra al final.
  *
  *   corepack pnpm --filter @pv/api smoke:profile
  */
-import { randomUUID } from "node:crypto";
+import type { AddressInfo } from "node:net";
 import { PrismaClient } from "@prisma/client";
 import { loadEnv } from "../src/config/env.ts";
-import { createSupabaseStorage } from "../src/lib/storage.ts";
-import { createJobHandlers } from "../src/modules/jobs/handlers.ts";
-import { startWorker } from "../src/modules/jobs/queue.ts";
-import {
-  acceptBlocks,
-  bodyTalk,
-  getDraft,
-  requestGeneration,
-} from "../src/modules/profile/generate.ts";
-import { getProfile, saveProfile } from "../src/modules/profile/service.ts";
-import { figurePng } from "./lib/shirtPng.ts";
-import { StyleProfileSchema } from "@pv/shared/ai";
+import { createApp } from "../src/app.ts";
+import { giveConsent } from "./lib/consent.ts";
+import { adminConfigFromEnv, adminFetch, expectOk } from "./lib/supabaseAdmin.ts";
 
-const env = loadEnv();
-const db = new PrismaClient();
-const storage = createSupabaseStorage({
-  supabaseUrl: env.SUPABASE_URL,
-  serviceKey: env.SUPABASE_SERVICE_ROLE_KEY,
-});
+const cfg = adminConfigFromEnv();
+const prisma = new PrismaClient();
+const email = `pv-smoke-${Date.now()}@example.com`;
+const server = createApp(loadEnv()).listen(0);
+await new Promise((r) => server.once("listening", r));
+const API = `http://localhost:${(server.address() as AddressInfo).port}`;
+
 let failures = 0;
 function check(ok: boolean, msg: string) {
   console.log(`${ok ? "✓" : "✗"} ${msg}`);
   if (!ok) failures++;
 }
 
-const user = await db.user.create({
-  data: {
-    authId: `smoke-profile-${randomUUID()}`,
-    heightCm: 168,
-    city: "Medellín",
-    stylesLiked: ["minimalista", "ejecutiva relajada"],
-    stylesDisliked: ["estampados grandes"],
-    declaredRules: ["nada de jean con jean"],
-    weeklyOccasions: { CLIENTES: 4, SALIDA: 1 },
-  },
-});
-const paths: string[] = [];
-const worker = startWorker(db, {
-  handlers: createJobHandlers({ db, storage }),
-  pollMs: 500,
-  log: () => undefined,
-});
-
-async function waitDraft() {
-  for (let i = 0; i < 180; i++) {
-    const d = await getDraft(db, user.id);
-    if (d && (d.status === "READY" || d.status === "ERROR")) return d;
-    await new Promise((r) => setTimeout(r, 1000));
-  }
-  throw new Error("la generación no terminó en 3 minutos");
-}
+const authUser = (await expectOk(
+  await adminFetch(cfg, "/auth/v1/admin/users", {
+    method: "POST",
+    body: JSON.stringify({ email, email_confirm: true }),
+  }),
+  "crear usuario temporal",
+)) as { id: string };
 
 try {
-  for (const [type, kind] of [
-    ["BODY_FRONT", "body"],
-    ["BODY_SIDE", "body"],
-    ["FACE_FRONT", "face"],
-    ["FACE_PROFILE", "face"],
-  ] as const) {
-    const path = `body-photos/${user.id}/${randomUUID()}.png`;
-    const { signedUploadUrl } = await storage.createSignedUpload(path);
-    const put = await fetch(signedUploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": "image/png" },
-      body: new Uint8Array(figurePng(kind)),
+  const link = (await expectOk(
+    await adminFetch(cfg, "/auth/v1/admin/generate_link", {
+      method: "POST",
+      body: JSON.stringify({ type: "magiclink", email }),
+    }),
+    "generar enlace",
+  )) as { hashed_token?: string; properties?: { hashed_token?: string } };
+  const { access_token: jwt } = (await expectOk(
+    await adminFetch(cfg, "/auth/v1/verify", {
+      method: "POST",
+      body: JSON.stringify({
+        type: "magiclink",
+        token_hash: link.hashed_token ?? link.properties?.hashed_token,
+      }),
+    }),
+    "verificar enlace",
+  )) as { access_token: string };
+  await giveConsent(API, jwt);
+
+  type Rule = {
+    id: string;
+    tipo: string;
+    texto: string;
+    activa: boolean;
+    params: { clave: string; valor: string }[];
+  };
+  type Profile = {
+    targetStyle: string;
+    priorities: string[];
+    palette: { nombre: string; hex: string; uso: string }[];
+    avoid: unknown[];
+    subtone: string | null;
+    rules: Rule[];
+    editedByUser: boolean;
+    lightNote: string | null;
+  };
+  const call = async (method: string, body?: unknown) => {
+    const res = await fetch(`${API}/v1/profile`, {
+      method,
+      headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!put.ok) throw new Error(`subida: HTTP ${put.status}`);
-    paths.push(path);
-    await db.bodyPhoto.create({ data: { userId: user.id, type, storagePath: path } });
-  }
+    const text = await res.text();
+    return {
+      status: res.status,
+      profile: (text
+        ? (JSON.parse(text) as { profile: Profile | null }).profile
+        : null) as Profile | null,
+    };
+  };
 
-  // ── Primera generación: sin perfil previo se aplica completa ──
-  const t0 = Date.now();
-  await requestGeneration(db, user.id);
-  const d1 = await waitDraft();
-  const secs = Math.round((Date.now() - t0) / 1000);
-  check(d1.status === "READY", `propuesta lista (${d1.status} ${d1.error ?? ""})`);
-  check(secs < 60, `en ${secs} s (< 60 s)`);
-  const p = d1.proposal!;
-  console.log(`  estilo: ${p.targetStyle}`);
-  console.log(`  prioridades: ${p.priorities!.join(" | ")}`);
-  console.log(`  paleta: ${p.palette!.map((c) => `${c.nombre} ${c.hex}`).join(", ")}`);
-  console.log(`  subtono ${p.subtone}, contraste ${p.contrast}, cara ${p.faceShape}`);
-  console.log(`  reglas: ${p.rules!.map((r) => r.texto).join(" | ")}`);
-  console.log(
-    `  fotos: ${p.photoQuality.map((q) => `${q.tipo}:${q.ok ? "ok" : q.problema}`).join(", ")}`,
-  );
-  const raw = await db.profileGeneration.findUniqueOrThrow({ where: { userId: user.id } });
+  // Leer sin perfil
+  const none = await call("GET");
+  check(none.status === 200 && none.profile === null, "sin perfil: GET → profile null");
+  check((await call("PATCH", { targetStyle: "x" })).status === 404, "PATCH sin perfil → 404");
+
+  // Crear
+  const created = await call("PUT", {
+    targetStyle: "Urbano minimalista con toque old money",
+    priorities: ["Ajustar largos", "Sobrecamisa neutra", ""],
+    palette: [{ nombre: "camel", hex: "c19a6b", uso: "chaquetas" }],
+    avoid: [{ nombre: "amarillo neón", hex: "#E6FF00", motivo: "apaga la cara" }],
+    subtone: "calido",
+    rules: [
+      {
+        tipo: "max_un_tono_de_familia",
+        params: [{ clave: "familia", valor: "verde" }],
+        texto: "No juntar dos verdes",
+      },
+      { tipo: "otra", texto: "Camisa por dentro solo con cinturón" },
+    ],
+  });
+  const p = created.profile!;
   check(
-    bodyTalk(StyleProfileSchema.parse(raw.result)).length === 0,
-    "sin lenguaje sobre el cuerpo",
+    created.status === 200 && p.targetStyle.startsWith("Urbano") && p.editedByUser,
+    "PUT crea el perfil (editedByUser = true)",
   );
   check(
-    p.priorities!.length === 3 && p.palette!.length >= 6 && p.rules!.length >= 3,
-    `3 prioridades, ${p.palette!.length} colores, ${p.rules!.length} reglas`,
+    p.priorities.length === 2 && p.palette[0]?.hex === "#C19A6B",
+    "prioridades sin vacías; hex normalizado",
   );
-  const prof1 = await getProfile(db, user.id);
   check(
-    !!prof1 && prof1.targetStyle === p.targetStyle && prof1.editedByUser === false,
-    "sin perfil previo → aplicado completo y marcado como de la IA",
+    p.rules.length === 2 && p.rules.every((r) => r.id && r.tipo && r.texto && r.activa === true),
+    `cada regla tiene id, tipo y texto (${p.rules.map((r) => `${r.id}:${r.tipo}`).join(", ")})`,
   );
 
-  // ── La persona edita; regenerar no pisa nada hasta aceptar ──
-  await saveProfile(db, user.id, { targetStyle: "Mi estilo escrito a mano" }, "patch");
-  await requestGeneration(db, user.id);
-  const d2 = await waitDraft();
-  const prof2 = await getProfile(db, user.id);
+  // Editar una regla, pausar otra, agregar una nueva: los ids se conservan
+  const [r1, r2] = p.rules;
+  // Como la web: solo los campos editables (los de solo lectura harían fallar el esquema estricto).
+  const edited = await call("PUT", {
+    targetStyle: p.targetStyle,
+    priorities: p.priorities,
+    palette: p.palette,
+    avoid: p.avoid,
+    subtone: p.subtone,
+    rules: [
+      { ...r1, texto: "Nunca dos verdes distintos" },
+      { ...r2, activa: false },
+      {
+        tipo: "fit_minimo",
+        params: [{ clave: "detalle", valor: "tops: regular" }],
+        texto: "Tops nunca slim",
+      },
+    ],
+  });
+  const er = edited.profile!.rules;
   check(
-    d2.status === "READY" &&
-      prof2!.targetStyle === "Mi estilo escrito a mano" &&
-      prof2!.editedByUser,
-    "con ediciones, la nueva propuesta queda aparte y no pisa el perfil",
+    er[0]!.id === r1!.id &&
+      er[0]!.texto === "Nunca dos verdes distintos" &&
+      er[1]!.activa === false &&
+      er.length === 3 &&
+      !!er[2]!.id,
+    "editar, pausar y agregar reglas conserva los ids existentes",
   );
-  await acceptBlocks(db, user.id, { blocks: ["colores"] });
-  const prof3 = await getProfile(db, user.id);
+
+  // PATCH parcial no toca lo demás
+  const patched = await call("PATCH", { priorities: ["Una sola"] });
   check(
-    prof3!.targetStyle === "Mi estilo escrito a mano" &&
-      prof3!.palette.map((c) => c.hex).join() === d2.proposal!.palette!.map((c) => c.hex).join(),
-    "aceptar solo 'colores' cambia la paleta y deja el estilo escrito a mano",
+    patched.profile!.priorities.join() === "Una sola" &&
+      patched.profile!.rules.length === 3 &&
+      patched.profile!.palette.length === 1,
+    "PATCH cambia solo lo enviado",
   );
+
+  // Campos de la IA se conservan al editar a mano
+  await prisma.styleProfile.update({
+    where: { userId: (await prisma.user.findUniqueOrThrow({ where: { authId: authUser.id } })).id },
+    data: {
+      colorimetry: {
+        subtono: "calido",
+        contraste: "medio",
+        paleta: [],
+        evitar: [],
+        confianza: 0.6,
+        nota_luz: "Confirmar con luz de día",
+      },
+    },
+  });
+  const kept = await call("PATCH", { palette: [{ nombre: "oliva", hex: "#6B6B3A" }] });
+  check(
+    kept.profile!.lightNote === "Confirmar con luz de día",
+    "editar la paleta conserva la nota de luz que pone la IA",
+  );
+
+  // Borrar una regla
+  const fewer = await call("PATCH", {
+    rules: kept.profile!.rules.filter((r) => r.tipo !== "otra"),
+  });
+  check(fewer.profile!.rules.length === 2, "borrar una regla");
+
+  // Validación
+  const bad = await Promise.all([
+    call("PUT", { rules: [{ tipo: "otra", texto: "" }] }),
+    call("PUT", { rules: [{ texto: "sin tipo" }] }),
+    call("PUT", { rules: [{ tipo: "inventada", texto: "x" }] }),
+    call("PUT", { priorities: ["a", "b", "c", "d"] }),
+    call("PUT", { palette: [{ nombre: "x", hex: "rojo" }] }),
+    call("PUT", { editedByUser: false }),
+  ]);
+  check(
+    bad.every((b) => b.status === 400),
+    `reglas sin tipo o texto, >3 prioridades, hex inválido, campos ajenos → ${bad.map((b) => b.status).join(", ")}`,
+  );
+  check((await call("GET")).profile!.rules.length === 2, "un PUT inválido no cambia nada");
+
+  // Borrar
+  const del = await call("DELETE");
+  check(del.status === 204 && (await call("GET")).profile === null, "DELETE borra el perfil");
+  check((await call("DELETE")).status === 404, "borrar de nuevo → 404");
 } finally {
-  await worker.stop();
-  await storage.deleteObjects(paths).catch(() => undefined);
-  await db.aiCallLog.deleteMany({ where: { userId: user.id } });
-  await db.user.delete({ where: { id: user.id } });
-  await db.$disconnect();
+  await prisma.user.deleteMany({ where: { authId: authUser.id } });
+  await adminFetch(cfg, `/auth/v1/admin/users/${authUser.id}`, { method: "DELETE" });
+  await prisma.$disconnect();
+  server.close();
+  console.log("(usuario temporal borrado)");
 }
-if (failures > 0) {
-  console.error(`FALLO: ${failures} comprobación(es)`);
-  process.exit(1);
-}
-console.log("OK: perfil con IA, sin lenguaje sobre el cuerpo, y aceptar por bloques");
+
+console.log(failures ? `\n${failures} comprobación(es) fallaron` : "\nTodo bien");
+process.exit(failures ? 1 : 0);

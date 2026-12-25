@@ -53,6 +53,21 @@ export function ClosetPage() {
         </Link>
       </header>
 
+      {total > 0 && (
+        <Link
+          to="/trips"
+          className="mt-5 flex items-center justify-between rounded-2xl bg-carbon px-4 py-3 text-hueso"
+        >
+          <span>
+            <span className="block text-sm font-medium">¿Te vas de viaje?</span>
+            <span className="block text-xs opacity-70">
+              La app arma una pinta por día y te dice qué empacar
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+
       {photosDone < 4 && (
         <Link
           to="/me/photos"

@@ -278,7 +278,7 @@ async function createOne(
  * Firma las imágenes (1 h). En el listado (`full: false`) solo la miniatura, y la foto
  * completa únicamente si la prenda no tiene miniatura: la respuesta pesa la mitad.
  */
-async function withUrls<T extends { photoPath: string; cutoutPath: string | null }>(
+export async function withUrls<T extends { photoPath: string; cutoutPath: string | null }>(
   storage: StorageClient,
   rows: T[],
   { full }: { full: boolean },

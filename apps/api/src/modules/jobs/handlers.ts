@@ -3,6 +3,7 @@ import type { StorageClient } from "../../lib/storage.ts";
 import { aiDeps } from "../ai/client.ts";
 import { TAG_JOB, giveUpTagging, tagGarment } from "../garments/tagging.ts";
 import { PermanentJobError, type JobHandler } from "./queue.ts";
+import { TRIP_PLAN_JOB, TRIP_SWAP_JOB, giveUpPlan, planTrip } from "../trips/plan.ts";
 
 /** Trabajos que procesa el worker, por tipo. 2.6 sumará garment.removeBg. */
 export function createJobHandlers(deps: {
@@ -21,6 +22,22 @@ export function createJobHandlers(deps: {
         }
         throw err;
       }
+    },
+    [TRIP_PLAN_JOB]: async (job) => {
+      const { tripId } = job.payload as { tripId: string };
+      try {
+        await planTrip({ db: deps.db, ai: aiDeps }, tripId);
+      } catch (err) {
+        if (err instanceof PermanentJobError || job.attempts >= job.maxAttempts) {
+          await giveUpPlan(deps.db, tripId);
+        }
+        throw err;
+      }
+    },
+    // Cambiar una pinta: si falla, el día se queda con la que tenía (el trabajo queda en ERROR).
+    [TRIP_SWAP_JOB]: async (job) => {
+      const { tripId, dayIndex } = job.payload as { tripId: string; dayIndex: number };
+      await planTrip({ db: deps.db, ai: aiDeps }, tripId, [dayIndex]);
     },
   };
 }

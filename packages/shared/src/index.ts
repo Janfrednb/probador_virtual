@@ -3,3 +3,4 @@ export * from "./codes.ts";
 export * from "./storage.ts";
 export * from "./profile.ts";
 export * from "./style.ts";
+export * from "./trips.ts";

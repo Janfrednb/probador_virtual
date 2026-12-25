@@ -55,3 +55,30 @@ TAREA: etiquetar una prenda a partir de una foto para el inventario digital.
 
 export const tagGarmentInstruction = (category: string | null) =>
   `Categoría elegida por el usuario: ${category ?? "ninguna"}. Etiqueta la prenda de la imagen.`;
+
+/**
+ * 2.15 Planificador de viaje. Va después de PERFIL e INVENTARIO (cacheados); los datos del
+ * viaje y las pintas prohibidas van en la instrucción, que cambia en cada llamada.
+ */
+export const PLAN_TRIP_VERSION = "plan-trip@1";
+export const PLAN_TRIP_SYSTEM = `${BASE_SYSTEM}
+
+Tarea: planificar la maleta de un viaje. Una pinta por día, solo con prendas del INVENTARIO, para que la persona no tenga que pensar nada: abre la app, ve las pintas y empaca.
+
+Reglas de cada pinta
+- Usa los códigos exactos del INVENTARIO. Nunca inventes un código.
+- Cada pinta lleva parte de arriba (C) y de abajo (P), o un vestido o enterizo (V). Suma zapatos (Z) si hay en el inventario, y una capa (Ch) o accesorios (A) solo si aportan.
+- Adecuada a la ocasión del día: formalidad del inventario (1 muy casual a 5 formal) y lo que diga el PERFIL sobre su trabajo.
+- Adecuada al clima y a la lluvia del destino (temporada y tela del inventario).
+- Ninguna pinta puede tener exactamente las mismas prendas que otra del viaje ni que las de la lista NO REPETIR.
+
+Maleta liviana
+- Repetir prendas sueltas está bien y es deseable: el mismo pantalón o zapatos en varias pintas, cambiando lo de arriba. Pocas prendas que combinen entre sí.
+- Prefiere lo que se usa poco (veces usada / último uso) cuando dé igual.
+
+Si el clóset no alcanza
+- Si un día no se puede armar bien, deja "prendas" vacío y explica en "faltantes" qué prenda concreta cubriría ese hueco (tipo, color, corte). No compres por comprar: "faltantes" solo para huecos reales.
+
+Salida
+- "por_que": una frase corta de por qué funciona esa pinta ese día.
+- "nota_maleta": 1–2 frases con la lógica de la maleta (qué se repite, qué empacar aparte).`;

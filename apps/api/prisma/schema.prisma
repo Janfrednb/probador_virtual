@@ -154,6 +154,7 @@ model User {
   weeklyPlans     WeeklyPlan[]
   aiCalls         AiCallLog[]
   jobs            Job[]
+  trips           Trip[]
 }
 
 model StyleProfile {
@@ -275,6 +276,7 @@ model Outfit {
   swipeEvents   SwipeEvent[]
   wearLogs      WearLog[]
   planDays      WeeklyPlanDay[]
+  tripDays      TripDay[]
   evaluations   Evaluation[]
 
   @@unique([userId, signature])
@@ -497,4 +499,45 @@ model Job {
 
   @@index([status, runAt])
   @@index([userId])
+}
+
+// ─────────────────────────── Viajes (2.15) ───────────────────────────
+
+// Planificador de viaje: una pinta por día y la maleta (prendas únicas de esas pintas).
+// "No repetir entre viajes" = ninguna pinta repite la firma de una pinta de los 2 viajes anteriores.
+model Trip {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination      String
+  startDate        DateTime  @db.Date
+  climate          String    // CALOR | TEMPLADO | FRIO (TRIP_CLIMATES)
+  rain             Boolean   @default(false)
+  notes            String?
+  planStatus       JobStatus @default(PENDING)
+  planError        String?
+  planNote         String?   // resumen de la maleta que escribe la IA
+  gaps             String[]  @default([]) // lo que faltó en el clóset para cubrir el viaje
+  packedGarmentIds String[]  @default([]) // checklist "lo empaqué"
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  days             TripDay[]
+
+  @@index([userId, createdAt])
+}
+
+model TripDay {
+  id        String   @id @default(uuid()) @db.Uuid
+  tripId    String   @db.Uuid
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  dayIndex  Int      // 1..n
+  date      DateTime @db.Date
+  occasion  String   // TRIP_OCCASIONS
+  outfitId  String?  @db.Uuid
+  outfit    Outfit?  @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  why       String?  // por qué funciona, una frase
+
+  @@unique([tripId, dayIndex])
+  @@index([outfitId])
 }

@@ -20,6 +20,7 @@ import {
   type GarmentPatch,
 } from "./garments.ts";
 import { ReviewCard } from "./ReviewPage.tsx";
+import { CutoutControls } from "../cutout/CutoutControls.tsx";
 
 const cop = new Intl.NumberFormat("es-CO", {
   style: "currency",
@@ -34,6 +35,7 @@ export function GarmentPage() {
   const review = useReview();
   const toConfirm = review.data?.find((x) => x.id === id);
   const [editing, setEditing] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
   const g = garment.data;
 
   return (
@@ -46,15 +48,32 @@ export function GarmentPage() {
           ← Volver
         </button>
         <div className="aspect-[3/4]">
-          {(g?.photoUrl ?? g?.thumbUrl) && (
+          {g?.cutoutUrl && !showOriginal ? (
             <img
               crossOrigin="anonymous"
-              src={g.photoUrl ?? g.thumbUrl!}
+              src={g.cutoutUrl}
               alt={g.code ?? ""}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain p-6"
             />
+          ) : (
+            (g?.photoUrl ?? g?.thumbUrl) && (
+              <img
+                crossOrigin="anonymous"
+                src={g.photoUrl ?? g.thumbUrl!}
+                alt={g.code ?? ""}
+                className="h-full w-full object-cover"
+              />
+            )
           )}
         </div>
+        {g?.cutoutUrl && (
+          <button
+            onClick={() => setShowOriginal((v) => !v)}
+            className="absolute right-4 bottom-4 rounded-full bg-hueso/85 px-3 py-1.5 text-xs"
+          >
+            {showOriginal ? "Ver sin fondo" : "Ver foto original"}
+          </button>
+        )}
       </div>
 
       <div className="px-5">
@@ -120,18 +139,6 @@ export function GarmentPage() {
                     label="Temporada"
                     value={g.seasons.length > 0 ? g.seasons.join(", ") : null}
                   />
-                  <Row
-                    label="Usada"
-                    value={
-                      g.wearCount > 0
-                        ? `${g.wearCount} ${g.wearCount === 1 ? "vez" : "veces"}${
-                            g.lastWornAt
-                              ? ` · última el ${new Date(g.lastWornAt).toLocaleDateString("es-CO", { timeZone: "UTC", day: "numeric", month: "short" })}`
-                              : ""
-                          }`
-                        : null
-                    }
-                  />
                   <Row label="Marca" value={g.brand} />
                   <Row label="Talla" value={g.size} />
                   <Row label="Precio" value={g.priceCop != null ? cop.format(g.priceCop) : null} />
@@ -148,11 +155,15 @@ export function GarmentPage() {
                   />
                   <Row
                     label="Usos"
-                    value={
+                    value={[
                       g.wearCount > 0 && g.priceCop
                         ? `${g.wearCount} · ${cop.format(g.priceCop / g.wearCount)} por uso`
-                        : String(g.wearCount)
-                    }
+                        : String(g.wearCount),
+                      g.lastWornAt &&
+                        `última el ${new Date(g.lastWornAt).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short" })}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   />
                 </dl>
                 {g.usageNotes && (
@@ -170,6 +181,7 @@ export function GarmentPage() {
                 >
                   Editar datos
                 </button>
+                {!garment.isPlaceholderData && <CutoutControls g={g} />}
                 {g.photoUrl && (
                   <a
                     href={g.photoUrl}

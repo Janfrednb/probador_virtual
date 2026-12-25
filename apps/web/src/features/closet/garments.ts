@@ -25,6 +25,8 @@ export interface Garment {
   photoUrl: string | null;
   thumbUrl: string | null;
   cutoutUrl: string | null;
+  /** Recorte sin fondo (2.6): PENDING sin intentar, READY hecho, ERROR falló o se quitó. */
+  cutoutStatus: TagStatus;
 }
 
 export type TagStatus = "PENDING" | "PROCESSING" | "READY" | "ERROR";
@@ -63,7 +65,7 @@ export type CreateGarmentResult =
 
 export const GARMENTS_KEY = ["garments"] as const;
 export const ARCHIVED_KEY = ["garments", "archived"] as const;
-const detailKey = (id: string) => ["garment", id] as const;
+export const detailKey = (id: string) => ["garment", id] as const;
 
 /**
  * Hasta cuándo consultar seguido la lista mientras la IA etiqueta: se alarga al agregar

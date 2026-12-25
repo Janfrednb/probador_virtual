@@ -40,6 +40,7 @@ export const GARMENT_LIST_SELECT = {
   status: true,
   photoPath: true,
   cutoutPath: true,
+  cutoutStatus: true,
   tagStatus: true,
   subcategory: true,
   primaryColor: true,

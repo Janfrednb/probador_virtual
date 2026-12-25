@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { canRemoveBg } from "../cutout/removeBg.ts";
 import { Link, useNavigate } from "react-router";
 import {
   CATEGORY_LABELS,
@@ -23,6 +24,9 @@ export function ClosetPage() {
 
   const countBy = (cat: string) => garments.data?.filter((g) => g.category === cat).length ?? 0;
   const total = garments.data?.length ?? 0;
+  const noCutout =
+    garments.data?.filter((g) => g.code && g.status === "ACTIVE" && g.cutoutStatus === "PENDING")
+      .length ?? 0;
   // Nuevas (DRAFT) en cola o en proceso: la IA las está revisando.
   const tagging =
     garments.data?.filter(
@@ -78,6 +82,21 @@ export function ClosetPage() {
             <span className="block text-xs opacity-70">
               Tómate una foto y la IA te dice qué funciona y qué ajustar
             </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+
+      {canRemoveBg && noCutout > 0 && (
+        <Link
+          to="/closet/cutouts"
+          className="mt-2 flex items-center justify-between rounded-2xl bg-arena px-4 py-3"
+        >
+          <span>
+            <span className="block text-sm font-medium">
+              Quitar el fondo a {noCutout} prenda{noCutout === 1 ? "" : "s"}
+            </span>
+            <span className="block text-xs opacity-70">Se hace en tu celular, gratis</span>
           </span>
           <span aria-hidden>→</span>
         </Link>

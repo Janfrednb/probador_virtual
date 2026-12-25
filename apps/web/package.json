@@ -12,7 +12,8 @@
     "e2e:trip": "node scripts/e2e-trip.mjs",
     "e2e:profile": "node scripts/e2e-profile.mjs",
     "e2e:evaluate": "node scripts/e2e-evaluate.mjs",
-    "e2e:favorites": "node scripts/e2e-favorites.mjs"
+    "e2e:favorites": "node scripts/e2e-favorites.mjs",
+    "e2e:cutout": "node scripts/e2e-cutout.mjs"
   },
   "dependencies": {
     "@pv/shared": "workspace:*",
@@ -22,6 +23,7 @@
     "@tanstack/react-query-persist-client": "^5.108.7",
     "browser-image-compression": "^2.0.2",
     "idb-keyval": "^6.3.0",
+    "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.4"

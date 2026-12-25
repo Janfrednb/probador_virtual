@@ -12,6 +12,7 @@ import {
   setGarmentStatus,
   updateGarment,
 } from "./service.ts";
+import { removeCutout, setCutout } from "./cutout.ts";
 
 export function createGarmentsRouter(storage: StorageClient): Router {
   const router = Router();
@@ -45,6 +46,16 @@ export function createGarmentsRouter(storage: StorageClient): Router {
   /** PATCH /v1/garments/:id { brand?, size?, priceCop?, purchasedAt?, notes?, subcategory?, primaryColor?, fit? } */
   router.patch("/:id", async (req, res) => {
     res.json(await updateGarment(prisma, storage, currentUser(req).id, req.params.id, req.body));
+  });
+
+  /** POST /v1/garments/:id/cutout { cutoutPath } | { failed: true } → detalle (2.6) */
+  router.post("/:id/cutout", async (req, res) => {
+    res.json(await setCutout(prisma, storage, currentUser(req).id, req.params.id, req.body));
+  });
+
+  /** DELETE /v1/garments/:id/cutout → detalle, de vuelta con la foto original */
+  router.delete("/:id/cutout", async (req, res) => {
+    res.json(await removeCutout(prisma, storage, currentUser(req).id, req.params.id));
   });
 
   /** POST /v1/garments/:id/status { status } → detalle actualizado (1.13) */

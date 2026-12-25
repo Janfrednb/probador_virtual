@@ -26,7 +26,8 @@ export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?:
   app.use(express.json({ limit: "1mb" })); // las fotos van directo a Storage, nunca por aquí
 
   app.get("/health", (_req, res) => {
-    res.json({ ok: true });
+    // ai: solo si hay llave configurada (sí/no); nunca se expone la llave.
+    res.json({ ok: true, ai: Boolean(process.env.ANTHROPIC_API_KEY) });
   });
 
   const v1 = express.Router();

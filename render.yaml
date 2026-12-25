@@ -33,3 +33,5 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: ANTHROPIC_API_KEY # IA (Fase 2); se pone a mano en el panel de Render
+        sync: false

@@ -33,6 +33,8 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 
 ## Fase 2 · IA de análisis (≈ 2-3 semanas)
 
+**Orden acordado (2026-12-25): viaje primero.** El primer valor visible de la IA es el planificador de viaje (2.15): que la app arme las pintas de una semana de trabajo y la lista para empacar. Orden: 2.1 → 2.2 → 2.3 → 2.4 → 2.5 → **2.15**, y después el resto (2.6 a 2.14).
+
 | # | Tarea | Criterio de terminado |
 |---|---|---|
 | 2.1 | `AIService.runStructured()`: structured outputs + Zod, manejo de `refusal` y `max_tokens`, reintento único por esquema inválido, log en `AiCallLog` | Test con respuesta simulada inválida → 1 reintento → error controlado; cada llamada real deja una fila con tokens |
@@ -49,6 +51,7 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 | 2.12 | Evals de evaluación de outfit: 10 fotos tuyas con veredicto esperado según tu criterio | Coincide en ≥ 8 de 10; ningún resultado viola los límites de tono (lenguaje sobre el cuerpo, lujo, medicamentos) |
 | 2.13 | Control de costos: tope diario de llamadas por usuario (Redis) y reporte simple de tokens por tarea | Superar el tope devuelve 429 con mensaje claro; ves el costo estimado del mes |
 | 2.14 | "Mis pintas favoritas": subir por lote fotos de outfits que ya usaste y te gustan (o de inspiración); la IA reconoce las prendas del inventario que aparecen, extrae patrones de gusto (colores, siluetas, combinaciones, estilo) y los guarda como semilla de `StyleProfile.learnedTastes`, con ideas nuevas a partir de ellos | Con 10 fotos tuyas: ≥ 80 % de las prendas visibles que están en el inventario se enlazan a su código correcto (las que no están se marcan "no está en tu clóset", nunca se inventa un código); el resumen de gustos es editable y aparece en el prompt de matches de la Fase 3 |
+| 2.15 | **Planificador de viaje**: el usuario indica fechas, ciudad (clima) y la ocasión de cada día (p. ej. 5 días de oficina + 1 cena); la app arma una pinta por día con prendas `ACTIVE` etiquetadas, como maleta cápsula (prendas que combinan entre sí), y genera la lista para empacar sin duplicados. Cada pinta queda como `Outfit` y el viaje se guarda (modelo `Trip` con sus días) | Un viaje de 5 días da 5 pintas distintas y la lista de empaque; ninguna pinta repite la **firma** de una pinta de los últimos 2 viajes (las prendas sueltas sí pueden repetirse); todos los códigos existen en el inventario (validación del backend); se puede cambiar una pinta sin regenerar el resto y marcar "lo empaqué" |
 
 **Fase 2 terminada cuando:** subir una prenda la deja etiquetada y recortada sin intervención, tienes tu perfil base generado y editado, puedes tomarte una foto y recibir una evaluación útil que guardas como outfit, y tus pintas favoritas ya alimentan el resumen de gustos.
 

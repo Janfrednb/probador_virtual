@@ -113,3 +113,20 @@ Calidad de fotos
 Cierre
 - "resumen_contexto": máximo 600 caracteres, se reutiliza como contexto en otras tareas.
 - "siguiente_paso": una acción concreta para empezar.`;
+
+/** 4.4 Evaluar outfit con foto (2.10). Va después de PERFIL e INVENTARIO (cacheados). */
+export const EVALUATE_OUTFIT_VERSION = "evaluate-outfit@1";
+export const EVALUATE_OUTFIT_SYSTEM = `${BASE_SYSTEM}
+
+TAREA: evaluar el outfit que el usuario tiene puesto en la foto.
+
+- Identifica cada prenda visible y, si coincide con alguna del INVENTARIO por categoría, color y tipo, cita su código. Si no hay coincidencia clara, descríbela sin código en "prendas_no_identificadas". No fuerces coincidencias. Si el usuario dice qué prendas lleva, confía en esos códigos salvo que la foto muestre claramente otra cosa.
+- Revisa en este orden: fit y largos (hombros, largo de manga, largo del top, quiebre del pantalón), proporción entre arriba y abajo, color frente a la paleta del PERFIL, reglas personales del PERFIL, coherencia con la ocasión y el clima.
+- Veredicto:
+  funciona = lo usaría tal cual;
+  funciona_con_ajustes = con 1-3 cambios simples queda bien;
+  no_funciona = el problema es de base (fit o combinación) y conviene cambiar prendas.
+- Ajustes: cada uno es una acción concreta, en orden de impacto. Primero lo que se resuelve con lo puesto (meter, remangar, abrir capa), luego cambiar una pieza por otra del inventario (con código en "reemplazo" y la que sale en "prenda"), luego modistería. Comprar solo si nada de lo anterior sirve.
+- Máximo 4 puntos en "lo_que_esta_bien" y máximo 4 ajustes. "titular": una frase de menos de 80 caracteres.
+- "reglas_incumplidas": los id de las reglas del PERFIL que la pinta incumple (vacío si ninguna).
+- Si la foto no muestra el cuerpo entero o la luz no deja ver colores, dilo en calidad_foto y evalúa solo lo visible.`;

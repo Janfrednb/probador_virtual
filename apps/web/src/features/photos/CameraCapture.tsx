@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BodyPhotoType } from "@pv/shared";
-import { PHOTO_GUIDE } from "./bodyPhotos.ts";
+import { PHOTO_GUIDE, type PhotoGuide } from "./bodyPhotos.ts";
 import { Silhouette } from "./Silhouette.tsx";
 
 type Facing = "user" | "environment";
@@ -36,10 +36,12 @@ function savedFacing(): Facing {
  */
 export function CameraCapture(props: {
   type: BodyPhotoType;
+  /** Consejos propios (p. ej. foto de una pinta); por defecto, los del tipo de foto. */
+  guide?: PhotoGuide;
   onCapture: (file: File) => void;
   onCancel: () => void;
 }) {
-  const guide = PHOTO_GUIDE[props.type];
+  const guide = props.guide ?? PHOTO_GUIDE[props.type];
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [facing, setFacing] = useState<Facing>(savedFacing);

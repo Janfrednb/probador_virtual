@@ -27,7 +27,8 @@
     "smoke:tagging": "tsx --env-file-if-exists=.env scripts/smoke-tagging.ts",
     "smoke:trip": "tsx --env-file-if-exists=.env scripts/smoke-trip.ts",
     "smoke:quota": "tsx --env-file-if-exists=.env scripts/smoke-quota.ts",
-    "smoke:profile-ai": "tsx --env-file-if-exists=.env scripts/smoke-profile-ai.ts"
+    "smoke:profile-ai": "tsx --env-file-if-exists=.env scripts/smoke-profile-ai.ts",
+    "smoke:evaluate": "tsx --env-file-if-exists=.env scripts/smoke-evaluate.ts"
   },
   "prisma": {
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts"

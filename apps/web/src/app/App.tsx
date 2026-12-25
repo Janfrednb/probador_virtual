@@ -15,6 +15,8 @@ import { ReviewPage } from "../features/closet/ReviewPage.tsx";
 import { TripsPage } from "../features/trips/TripsPage.tsx";
 import { NewTripPage } from "../features/trips/NewTripPage.tsx";
 import { TripPage } from "../features/trips/TripPage.tsx";
+import { EvaluatePage } from "../features/evaluate/EvaluatePage.tsx";
+import { EvaluationPage } from "../features/evaluate/EvaluationPage.tsx";
 import { OnboardingPage } from "../features/me/OnboardingPage.tsx";
 import { ProfilePage } from "../features/me/ProfilePage.tsx";
 import { RequireConsent, RequireOnboarding } from "../features/me/RequireOnboarding.tsx";
@@ -67,6 +69,22 @@ export function App() {
               element={
                 <RequireOnboarding>
                   <AddGarmentsPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/evaluate"
+              element={
+                <RequireOnboarding>
+                  <EvaluatePage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/evaluate/:id"
+              element={
+                <RequireOnboarding>
+                  <EvaluationPage />
                 </RequireOnboarding>
               }
             />

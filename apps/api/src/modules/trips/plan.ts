@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Occasion, PrismaClient } from "@prisma/client";
 import {
   TRIP_CLIMATE_LABELS,
   TRIP_OCCASION_LABELS,
@@ -12,6 +12,7 @@ import { buildContext } from "../ai/context.ts";
 import { PLAN_TRIP_SYSTEM, PLAN_TRIP_VERSION } from "../ai/prompts.ts";
 import { AiRefusalError, runStructured, type AiDeps } from "../ai/service.ts";
 import { PermanentJobError } from "../jobs/queue.ts";
+import { ensureOutfit } from "../outfits/outfits.ts";
 import { AiQuotaError } from "../ai/usage.ts";
 
 export const TRIP_PLAN_JOB = "trip.plan";
@@ -156,52 +157,13 @@ export function planInstruction(
   return lines.join("\n");
 }
 
-const LAYER: Record<GarmentCategory, number> = {
-  TOP: 0,
-  BOTTOM: 0,
-  DRESS: 0,
-  OUTERWEAR: 1,
-  SHOES: 2,
-  ACCESSORY: 3,
-};
-
-const OUTFIT_OCCASION: Record<string, Prisma.OutfitCreateInput["occasion"]> = {
+const OUTFIT_OCCASION: Record<string, Occasion> = {
   CLIENTES: "CLIENTES",
   EVENTO: "EVENTO",
   SALIDA: "SALIDA",
   CASUAL: "CASUAL",
   DEPORTE: "DEPORTE",
 };
-
-/** Pinta guardada (Outfit) para esta firma; si ya existía (favorita, otro viaje) se reusa. */
-async function saveOutfit(
-  db: PrismaClient,
-  userId: string,
-  day: PlannedDay,
-  occasion: string,
-  climate: string,
-): Promise<string> {
-  const existing = await db.outfit.findUnique({
-    where: { userId_signature: { userId, signature: day.signature } },
-    select: { id: true },
-  });
-  if (existing) return existing.id;
-  const created = await db.outfit.create({
-    data: {
-      userId,
-      origin: "AI",
-      signature: day.signature,
-      explanation: day.why,
-      occasion: OUTFIT_OCCASION[occasion] ?? null,
-      weather: climate.toLowerCase(),
-      items: {
-        create: day.garments.map((g) => ({ garmentId: g.id, layer: LAYER[g.category] })),
-      },
-    },
-    select: { id: true },
-  });
-  return created.id;
-}
 
 /** Firmas de las pintas de los últimos viajes (antes de este). */
 async function bannedFromPreviousTrips(
@@ -305,7 +267,14 @@ export async function planTrip(
   for (const day of validated.days) {
     const outfitId =
       day.garments.length > 0
-        ? await saveOutfit(db, trip.userId, day, occasionOf.get(day.dayIndex)!, trip.climate)
+        ? (
+            await ensureOutfit(db, trip.userId, day.garments, {
+              origin: "AI",
+              explanation: day.why,
+              occasion: OUTFIT_OCCASION[occasionOf.get(day.dayIndex)!] ?? null,
+              weather: trip.climate.toLowerCase(),
+            })
+          ).id
         : null;
     await db.tripDay.update({
       where: { tripId_dayIndex: { tripId, dayIndex: day.dayIndex } },

@@ -120,6 +120,18 @@ export function GarmentPage() {
                     label="Temporada"
                     value={g.seasons.length > 0 ? g.seasons.join(", ") : null}
                   />
+                  <Row
+                    label="Usada"
+                    value={
+                      g.wearCount > 0
+                        ? `${g.wearCount} ${g.wearCount === 1 ? "vez" : "veces"}${
+                            g.lastWornAt
+                              ? ` · última el ${new Date(g.lastWornAt).toLocaleDateString("es-CO", { timeZone: "UTC", day: "numeric", month: "short" })}`
+                              : ""
+                          }`
+                        : null
+                    }
+                  />
                   <Row label="Marca" value={g.brand} />
                   <Row label="Talla" value={g.size} />
                   <Row label="Precio" value={g.priceCop != null ? cop.format(g.priceCop) : null} />

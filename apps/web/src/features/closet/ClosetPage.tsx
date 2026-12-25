@@ -68,6 +68,21 @@ export function ClosetPage() {
         </Link>
       )}
 
+      {total > 0 && (
+        <Link
+          to="/evaluate"
+          className="mt-2 flex items-center justify-between rounded-2xl bg-arena px-4 py-3"
+        >
+          <span>
+            <span className="block text-sm font-medium">¿Cómo me queda esta pinta?</span>
+            <span className="block text-xs opacity-70">
+              Tómate una foto y la IA te dice qué funciona y qué ajustar
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+
       {photosDone < 4 && (
         <Link
           to="/me/photos"

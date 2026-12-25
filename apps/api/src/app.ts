@@ -15,6 +15,7 @@ import { createSupabaseStorage, type StorageClient } from "./lib/storage.ts";
 import { createAuthAdmin, type AuthAdmin } from "./lib/authAdmin.ts";
 import { jobsRouter } from "./modules/jobs/router.ts";
 import { createTripsRouter } from "./modules/trips/router.ts";
+import { createEvaluationsRouter } from "./modules/evaluations/router.ts";
 
 export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?: AuthAdmin } = {}) {
   const supabase = { supabaseUrl: env.SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY };
@@ -45,6 +46,7 @@ export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?:
   v1.use("/profile", profileRouter);
   v1.use("/jobs", jobsRouter);
   v1.use("/trips", requireConsent, createTripsRouter(storage));
+  v1.use("/evaluations", requireConsent, createEvaluationsRouter(storage));
   app.use("/v1", v1);
 
   app.use((_req, res) => {

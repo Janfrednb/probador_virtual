@@ -21,7 +21,8 @@
     "smoke:body-photos": "tsx --env-file-if-exists=.env scripts/smoke-body-photos.ts",
     "smoke:profile": "tsx --env-file-if-exists=.env scripts/smoke-profile.ts",
     "smoke:status": "tsx --env-file-if-exists=.env scripts/smoke-status.ts",
-    "smoke:delete": "tsx --env-file-if-exists=.env scripts/smoke-delete.ts"
+    "smoke:delete": "tsx --env-file-if-exists=.env scripts/smoke-delete.ts",
+    "smoke:ai-cache": "tsx --env-file-if-exists=.env scripts/smoke-ai-cache.ts"
   },
   "prisma": {
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts"

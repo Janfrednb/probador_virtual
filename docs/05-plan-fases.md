@@ -39,7 +39,7 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 |---|---|---|
 | 2.1 | `AIService.runStructured()`: structured outputs + Zod, manejo de `refusal` y `max_tokens`, reintento único por esquema inválido, log en `AiCallLog` | Test con respuesta simulada inválida → 1 reintento → error controlado; cada llamada real deja una fila con tokens |
 | 2.2 | `ContextBuilder`: bloques PERFIL e INVENTARIO deterministas con `cache_control` | Dos llamadas seguidas muestran `cache_read_input_tokens > 0` en la segunda |
-| 2.3 | Redis + BullMQ: API encola, worker procesa; panel mínimo de estado (`/v1/jobs/:id` o campos de estado en la prenda) | Matar el worker y reiniciarlo no pierde trabajos |
+| 2.3 | Cola de trabajos: API encola, worker procesa; panel mínimo de estado (`/v1/jobs/:id` o campos de estado en la prenda). **Cambio (2026-12-25):** cola en Postgres (tabla `Job`, `FOR UPDATE SKIP LOCKED`) con el worker dentro de la API, en vez de Redis + BullMQ: el plan free de Render no permite un proceso worker aparte y así no hay servicio nuevo | Matar el worker y reiniciarlo no pierde trabajos (`smoke:jobs`) |
 | 2.4 | Job `garment.tag` con caché por `tagHash` (`TagCache`) | Subir la misma foto dos veces → 1 sola llamada a la IA; correcciones manuales no se sobreescriben |
 | 2.5 | Confirmación de categoría (DRAFT → ACTIVE) cuando la IA difiere o tiene baja confianza | El código se asigna solo tras confirmar; la UI lo pide en un toque |
 | 2.6 | Job `garment.removeBg` (remove.bg para empezar; rembg propio si el costo lo justifica) | PNG recortado guardado; si falla, la prenda sigue usable con la foto original |

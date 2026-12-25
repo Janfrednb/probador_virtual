@@ -11,6 +11,7 @@ import { CategoryPage } from "../features/closet/CategoryPage.tsx";
 import { AddGarmentsPage } from "../features/closet/AddGarmentsPage.tsx";
 import { GarmentPage } from "../features/closet/GarmentPage.tsx";
 import { ArchivedPage } from "../features/closet/ArchivedPage.tsx";
+import { ReviewPage } from "../features/closet/ReviewPage.tsx";
 import { OnboardingPage } from "../features/me/OnboardingPage.tsx";
 import { ProfilePage } from "../features/me/ProfilePage.tsx";
 import { RequireConsent, RequireOnboarding } from "../features/me/RequireOnboarding.tsx";
@@ -63,6 +64,14 @@ export function App() {
               element={
                 <RequireOnboarding>
                   <AddGarmentsPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/closet/review"
+              element={
+                <RequireOnboarding>
+                  <ReviewPage />
                 </RequireOnboarding>
               }
             />

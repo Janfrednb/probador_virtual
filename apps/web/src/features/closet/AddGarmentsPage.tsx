@@ -227,7 +227,7 @@ export function AddGarmentsPage() {
                 }`}
               >
                 {it.status === "done" ? (
-                  <span className="font-semibold">{it.code}</span>
+                  <span className="font-semibold">{it.code ?? "Guardada ✓"}</span>
                 ) : (
                   STATUS_TEXT[it.status]
                 )}
@@ -251,8 +251,14 @@ export function AddGarmentsPage() {
 
       {done.length > 0 && !locked && pending === 0 && failed === 0 && (
         <p className="mt-4 text-sm">
-          {done.length === 1 ? "Prenda guardada" : `${done.length} prendas guardadas`}:{" "}
-          <span className="font-semibold">{done.map((d) => d.code).join(", ")}</span>.{" "}
+          {done.length === 1 ? "Prenda guardada" : `${done.length} prendas guardadas`}.{" "}
+          {done.some((d) => d.code) && (
+            <span className="font-semibold">
+              {done.flatMap((d) => (d.code ? [d.code] : [])).join(", ")}.{" "}
+            </span>
+          )}
+          {done.some((d) => !d.code) &&
+            "La IA revisa cada una y le asigna su código en unos segundos. "}
           <Link to={`/closet/c/${category}`} className="underline">
             Ver
           </Link>

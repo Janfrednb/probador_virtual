@@ -6,6 +6,7 @@ import type { StorageClient } from "../../lib/storage.ts";
 import { AiRefusalError, runStructured, type AiDeps } from "../ai/service.ts";
 import { TAG_GARMENT_SYSTEM, TAG_GARMENT_VERSION, tagGarmentInstruction } from "../ai/prompts.ts";
 import { PermanentJobError } from "../jobs/queue.ts";
+import { activateGarment } from "./activate.ts";
 
 /**
  * Etiquetado de prendas (2.4): la IA mira la foto y llena tipo, color, estampado, fit, tela,
@@ -13,8 +14,21 @@ import { PermanentJobError } from "../jobs/queue.ts";
  * - Caché por tagHash = sha256(bytes de la foto) + versión del prompt: la misma foto nunca
  *   se paga dos veces (TagCache es global; el prompt no lleva datos del usuario).
  * - Lo que el usuario corrigió a mano no se sobreescribe.
- * - La categoría no se cambia aquí: si la IA opina distinto queda en aiTags (lo usa la 2.5).
+ * - 2.5: si la prenda está en DRAFT y la IA coincide con la categoría elegida (con confianza),
+ *   se activa con su código. Si no, queda DRAFT y el usuario confirma con un toque.
  */
+
+/** Por debajo de esta confianza en la categoría, se le pregunta al usuario. */
+export const MIN_CATEGORY_CONFIDENCE = 0.7;
+
+/** ¿Hay que pedirle al usuario que confirme la categoría? */
+export function needsCategoryReview(chosen: string | null, t: TagResult): boolean {
+  return (
+    t.categoria !== chosen ||
+    t.confianza.categoria < MIN_CATEGORY_CONFIDENCE ||
+    t.calidad_foto.problemas.includes("no_es_prenda")
+  );
+}
 
 export const TAG_JOB = "garment.tag";
 
@@ -104,6 +118,25 @@ export async function tagGarment(
   deps: TagDeps,
   garmentId: string,
 ): Promise<"ai" | "cache" | "skipped"> {
+  const source = await applyTags(deps, garmentId);
+  if (source !== "skipped") await settleCategory(deps.db, garmentId);
+  return source;
+}
+
+/** DRAFT recién etiquetada: se activa sola si la categoría cuadra; si no, espera al usuario. */
+async function settleCategory(db: PrismaClient, garmentId: string): Promise<void> {
+  const g = await db.garment.findUnique({
+    where: { id: garmentId },
+    select: { status: true, category: true, aiTags: true },
+  });
+  if (!g || g.status !== "DRAFT" || !g.category) return;
+  const t = TagResultSchema.safeParse(g.aiTags);
+  if (t.success && !needsCategoryReview(g.category, t.data)) {
+    await activateGarment(db, garmentId, g.category);
+  }
+}
+
+async function applyTags(deps: TagDeps, garmentId: string): Promise<"ai" | "cache" | "skipped"> {
   const g = await deps.db.garment.findUnique({ where: { id: garmentId } });
   if (!g || g.status === "SOLD" || g.status === "GIVEN") return "skipped";
 
@@ -154,9 +187,17 @@ export async function tagGarment(
   return "ai";
 }
 
-/** Si el trabajo se rinde (último intento o error permanente), la prenda queda en ERROR. */
-export async function markTagError(db: PrismaClient, garmentId: string): Promise<void> {
+/**
+ * El etiquetado se rindió (último intento o error permanente): la prenda queda en ERROR y,
+ * si seguía en DRAFT, se activa con la categoría que eligió el usuario para no bloquearla.
+ */
+export async function giveUpTagging(db: PrismaClient, garmentId: string): Promise<void> {
   await db.garment.updateMany({ where: { id: garmentId }, data: { tagStatus: "ERROR" } });
+  const g = await db.garment.findUnique({
+    where: { id: garmentId },
+    select: { status: true, category: true },
+  });
+  if (g?.status === "DRAFT" && g.category) await activateGarment(db, garmentId, g.category);
 }
 
 function mediaTypeOf(path: string): "image/webp" | "image/jpeg" | "image/png" {

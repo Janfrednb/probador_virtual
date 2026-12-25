@@ -14,7 +14,8 @@ import {
 } from "@pv/shared";
 import { HttpError, badRequest, notFound } from "../../lib/errors.ts";
 import type { StorageClient } from "../../lib/storage.ts";
-import { claimExistingCode, reserveNextCode } from "./codes.ts";
+import { activateGarment } from "./activate.ts";
+import { claimExistingCode } from "./codes.ts";
 import { enqueue } from "../jobs/queue.ts";
 import { TAG_JOB } from "./tagging.ts";
 
@@ -63,7 +64,9 @@ const fail = (code: string, message: string): CreateResult => ({
  * Crea un lote de prendas a partir de fotos ya subidas. Cada prenda va en su propia
  * transacción: un error en una no afecta a las demás. Reintentar con la misma foto
  * devuelve la prenda ya creada (photoPath es único), así que es seguro repetir la petición.
- * Fase 1: la categoría la elige el usuario, por eso la prenda nace ACTIVE con su código.
+ * 2.5: la prenda nace DRAFT y sin código; la IA revisa la categoría y, si cuadra, la activa
+ * con su código (activateGarment). Si no cuadra, el usuario confirma con un toque.
+ * Con código importado (C14) el usuario ya decidió: nace ACTIVE con ese código.
  */
 export async function createGarments(
   db: PrismaClient,
@@ -130,10 +133,74 @@ export async function createGarments(
 
   // 2.4: cada prenda nueva entra a la cola de etiquetado. Si encolar falla, la prenda ya está
   // creada igual y queda PENDING: "etiquetar pendientes" la recoge después.
-  for (const r of results) {
-    if (r.ok && r.created) await enqueueTag(db, userId, r.garment.id).catch(console.error);
+  // TAG_ON_CREATE=off: lo usan los smokes. La base es compartida con producción y el worker de
+  // Render etiquetaría sus prendas temporales (gasta IA y cambia lo que el smoke comprueba).
+  if (process.env.TAG_ON_CREATE !== "off") {
+    for (const r of results) {
+      if (r.ok && r.created) await enqueueTag(db, userId, r.garment.id).catch(console.error);
+    }
   }
   return results;
+}
+
+export const ConfirmGarmentsSchema = z.object({
+  items: z
+    .array(z.object({ id: z.uuid(), category: z.enum(GARMENT_CATEGORIES) }))
+    .min(1)
+    .max(100),
+});
+
+/**
+ * POST /v1/garments/confirm: el usuario confirma la categoría de prendas por confirmar.
+ * En orden, una por una: los códigos salen en el orden en que se mandan.
+ */
+export async function confirmGarments(db: PrismaClient, userId: string, rawInput: unknown) {
+  const { items } = ConfirmGarmentsSchema.parse(rawInput);
+  const own = new Set(
+    (
+      await db.garment.findMany({
+        where: { userId, id: { in: items.map((i) => i.id) } },
+        select: { id: true },
+      })
+    ).map((g) => g.id),
+  );
+  const results: { id: string; ok: boolean; code: string | null }[] = [];
+  for (const item of items) {
+    if (!own.has(item.id)) {
+      results.push({ id: item.id, ok: false, code: null });
+      continue;
+    }
+    await activateGarment(db, item.id, item.category);
+    const g = await db.garment.findUniqueOrThrow({
+      where: { id: item.id },
+      select: { code: true },
+    });
+    results.push({ id: item.id, ok: g.code !== null, code: g.code });
+  }
+  return results;
+}
+
+/** Prendas que esperan que el usuario confirme la categoría, con la sugerencia de la IA. */
+export async function listToReview(db: PrismaClient, storage: StorageClient, userId: string) {
+  const rows = await db.garment.findMany({
+    where: { userId, status: "DRAFT", tagStatus: "READY" },
+    select: { ...GARMENT_LIST_SELECT, aiTags: true },
+    orderBy: { createdAt: "asc" },
+  });
+  const withUrl = await withUrls(storage, rows, { full: false });
+  return withUrl.map(({ aiTags, ...g }) => {
+    const t = (aiTags ?? {}) as {
+      categoria?: GarmentCategory;
+      confianza?: { categoria?: number };
+      calidad_foto?: { problemas?: string[] };
+    };
+    return {
+      ...g,
+      suggestedCategory: t.categoria ?? null,
+      confidence: t.confianza?.categoria ?? null,
+      photoProblems: t.calidad_foto?.problemas ?? [],
+    };
+  });
 }
 
 export function enqueueTag(db: PrismaClient, userId: string, garmentId: string) {
@@ -172,15 +239,15 @@ async function createOne(
       async (tx) => {
         const code = item.code
           ? await claimExistingCode(tx, userId, item.category, item.code)
-          : await reserveNextCode(tx, userId, item.category);
+          : null;
         return tx.garment.create({
           data: {
             userId,
             code,
             category: item.category,
             photoPath: item.photoPath,
-            status: "ACTIVE",
-            statusChangedAt: new Date(),
+            status: code ? "ACTIVE" : "DRAFT",
+            statusChangedAt: code ? new Date() : null,
           },
           select: GARMENT_LIST_SELECT,
         });

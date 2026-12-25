@@ -23,8 +23,14 @@ export function GarmentThumb({ g }: { g: Garment }) {
         )}
       </div>
       <div className="flex items-baseline justify-between gap-1 px-2 py-1.5">
-        <span className="text-sm font-semibold">{g.code}</span>
-        {g.status !== "ACTIVE" && (
+        <span className="text-sm font-semibold">
+          {g.code ?? (
+            <span className="text-xs font-normal opacity-60">
+              {g.tagStatus === "READY" ? "Confirmar" : "Revisando…"}
+            </span>
+          )}
+        </span>
+        {g.status !== "ACTIVE" && g.status !== "DRAFT" && (
           <span className="truncate text-[10px] opacity-60">{STATUS_LABELS[g.status]}</span>
         )}
       </div>

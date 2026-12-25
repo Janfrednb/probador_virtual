@@ -23,10 +23,18 @@ export function ClosetPage() {
 
   const countBy = (cat: string) => garments.data?.filter((g) => g.category === cat).length ?? 0;
   const total = garments.data?.length ?? 0;
-  const tagging = garments.data?.filter((g) => g.tagStatus === "PROCESSING").length ?? 0;
+  // Nuevas (DRAFT) en cola o en proceso: la IA las está revisando.
+  const tagging =
+    garments.data?.filter(
+      (g) => g.tagStatus === "PROCESSING" || (g.status === "DRAFT" && g.tagStatus === "PENDING"),
+    ).length ?? 0;
   const untagged =
-    garments.data?.filter((g) => g.tagStatus === "PENDING" || g.tagStatus === "ERROR").length ?? 0;
+    garments.data?.filter(
+      (g) => (g.status !== "DRAFT" && g.tagStatus === "PENDING") || g.tagStatus === "ERROR",
+    ).length ?? 0;
   const tagPending = useTagPending();
+  const toReview =
+    garments.data?.filter((g) => g.status === "DRAFT" && g.tagStatus === "READY").length ?? 0;
 
   return (
     <main className="mx-auto max-w-md px-5 pt-6 pb-28">
@@ -54,6 +62,23 @@ export function ClosetPage() {
             <span className="block text-sm font-medium">Toma tus fotos de cuerpo y cara</span>
             <span className="block text-xs opacity-70">
               {photosDone} de 4 · las necesita tu perfil de estilo
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+
+      {toReview > 0 && (
+        <Link
+          to="/closet/review"
+          className="mt-5 flex items-center justify-between rounded-2xl bg-camel/25 px-4 py-3"
+        >
+          <span>
+            <span className="block text-sm font-medium">
+              {toReview} {toReview === 1 ? "prenda por confirmar" : "prendas por confirmar"}
+            </span>
+            <span className="block text-xs opacity-70">
+              La IA cree que están en otra categoría; un toque y reciben su código
             </span>
           </span>
           <span aria-hidden>→</span>

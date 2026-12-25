@@ -87,6 +87,40 @@ export function useGarments() {
   });
 }
 
+export interface ReviewItem extends Garment {
+  /** Categoría que cree la IA (null si no pudo decidir). */
+  suggestedCategory: GarmentCategory | null;
+  confidence: number | null;
+  photoProblems: string[];
+}
+
+export const REVIEW_KEY = ["garments", "review"] as const;
+
+/** Prendas por confirmar categoría (2.5). */
+export function useReview() {
+  return useQuery({
+    queryKey: REVIEW_KEY,
+    queryFn: async () => (await api<{ garments: ReviewItem[] }>("/v1/garments/review")).garments,
+    staleTime: 30_000,
+  });
+}
+
+/** Confirma la categoría: la prenda pasa a activa y recibe su código. */
+export function useConfirmGarments() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (items: { id: string; category: GarmentCategory }[]) =>
+      api<{ results: { id: string; ok: boolean; code: string | null }[] }>("/v1/garments/confirm", {
+        method: "POST",
+        body: JSON.stringify({ items }),
+      }),
+    onSuccess: (_r, items) => {
+      void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY }); // incluye REVIEW_KEY
+      for (const { id } of items) void queryClient.invalidateQueries({ queryKey: detailKey(id) });
+    },
+  });
+}
+
 /** Encola el etiquetado de las prendas que no lo tienen (2.4). */
 export function useTagPending() {
   const queryClient = useQueryClient();

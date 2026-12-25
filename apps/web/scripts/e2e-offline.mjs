@@ -112,8 +112,12 @@ try {
       }),
     ]),
   );
-  await call("POST", "/v1/garments", {
+  const created = await call("POST", "/v1/garments", {
     items: uploads.map((u) => ({ photoPath: u.storagePath, category: "TOP" })),
+  });
+  // 2.5: nacen sin código hasta confirmar la categoría (la IA no corre en esta prueba).
+  await call("POST", "/v1/garments/confirm", {
+    items: created.results.map((r) => ({ id: r.garment.id, category: "TOP" })),
   });
 
   browser = await puppeteer.launch({

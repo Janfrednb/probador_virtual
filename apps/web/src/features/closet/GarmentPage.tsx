@@ -14,10 +14,12 @@ import {
 import {
   useGarment,
   useSetGarmentStatus,
+  useReview,
   useUpdateGarment,
   type GarmentDetail,
   type GarmentPatch,
 } from "./garments.ts";
+import { ReviewCard } from "./ReviewPage.tsx";
 
 const cop = new Intl.NumberFormat("es-CO", {
   style: "currency",
@@ -29,6 +31,8 @@ export function GarmentPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const garment = useGarment(id);
+  const review = useReview();
+  const toConfirm = review.data?.find((x) => x.id === id);
   const [editing, setEditing] = useState(false);
   const g = garment.data;
 
@@ -62,7 +66,9 @@ export function GarmentPage() {
           <>
             <header className="mt-5 flex items-start justify-between gap-3">
               <div>
-                <h1 className="text-3xl font-semibold tracking-tight">{g.code}</h1>
+                <h1 className="text-3xl font-semibold tracking-tight">
+                  {g.code ?? <span className="text-xl opacity-60">Sin código aún</span>}
+                </h1>
                 <p className="text-sm opacity-60">
                   {g.category ? CATEGORY_LABELS[g.category] : "Sin categoría"}
                   {g.subcategory ? ` · ${g.subcategory}` : ""}
@@ -79,6 +85,12 @@ export function GarmentPage() {
                 {g.statusChangedAt ? ` el ${fmtDate(g.statusChangedAt)}` : ""}. Ya no está en tu
                 inventario activo, pero se conserva con su código {g.code} para tu historial.
               </p>
+            )}
+
+            {toConfirm && (
+              <div className="mt-4">
+                <ReviewCard g={toConfirm} />
+              </div>
             )}
 
             {editing ? (

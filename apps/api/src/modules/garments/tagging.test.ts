@@ -71,3 +71,20 @@ test("tagHash: misma foto → mismo hash; incluye la versión del prompt", () =>
   assert.notEqual(a, tagHashOf(new Uint8Array([1, 2, 4])));
   assert.match(a, /^[0-9a-f]{64}:tag-garment@\d+$/);
 });
+
+test("2.5: se pregunta si la IA difiere, duda o no ve una prenda", async () => {
+  const { needsCategoryReview } = await import("./tagging.ts");
+  assert.equal(needsCategoryReview("TOP", tags), false);
+  assert.equal(needsCategoryReview("BOTTOM", tags), true);
+  assert.equal(
+    needsCategoryReview("TOP", { ...tags, confianza: { ...tags.confianza, categoria: 0.5 } }),
+    true,
+  );
+  assert.equal(
+    needsCategoryReview("TOP", {
+      ...tags,
+      calidad_foto: { ok: false, problemas: ["no_es_prenda"] },
+    }),
+    true,
+  );
+});

@@ -11,7 +11,11 @@ import { PrismaClient } from "@prisma/client";
 import { loadEnv } from "../src/config/env.ts";
 import { createApp } from "../src/app.ts";
 import { giveConsent } from "./lib/consent.ts";
+import { confirmCreated } from "./lib/confirm.ts";
 import { adminConfigFromEnv, adminFetch, expectOk } from "./lib/supabaseAdmin.ts";
+
+// Sin cola de etiquetado: la base es compartida y el worker de Render tomaría estas prendas.
+process.env.TAG_ON_CREATE = "off";
 
 const N = 150;
 const WITHOUT_THUMB = 10;
@@ -128,6 +132,7 @@ try {
     });
     if ((res.json.results as { ok: boolean }[]).some((r) => !r.ok))
       throw new Error("falló la preparación");
+    await confirmCreated(call, res.json.results);
   }
   console.log(" listo");
 

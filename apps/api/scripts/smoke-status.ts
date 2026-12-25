@@ -9,7 +9,11 @@ import { PrismaClient } from "@prisma/client";
 import { loadEnv } from "../src/config/env.ts";
 import { createApp } from "../src/app.ts";
 import { giveConsent } from "./lib/consent.ts";
+import { confirmCreated } from "./lib/confirm.ts";
 import { adminConfigFromEnv, adminFetch, expectOk } from "./lib/supabaseAdmin.ts";
+
+// Sin cola de etiquetado: la base es compartida y el worker de Render tomaría estas prendas.
+process.env.TAG_ON_CREATE = "off";
 
 const cfg = adminConfigFromEnv();
 const prisma = new PrismaClient();
@@ -86,9 +90,14 @@ try {
       }),
     ),
   );
-  await call("POST", "/v1/garments", {
-    items: ups.map((u) => ({ photoPath: u.storagePath, category: "TOP" })),
-  });
+  await confirmCreated(
+    call,
+    (
+      await call("POST", "/v1/garments", {
+        items: ups.map((u) => ({ photoPath: u.storagePath, category: "TOP" })),
+      })
+    ).json.results,
+  );
   const [c1, c2] = await list();
   const setStatus = (id: string, status: string) =>
     call("POST", `/v1/garments/${id}/status`, { status });
@@ -151,15 +160,15 @@ try {
     body: TINY_PNG,
     headers: { "Content-Type": "image/png" },
   });
-  const c3 = (
-    await call("POST", "/v1/garments", {
-      items: [{ photoPath: up3[0]!.storagePath, category: "TOP" }],
-    })
-  ).json.results as { ok: boolean; garment: G }[];
-  check(
-    c3[0]!.garment.code === "C3",
-    `la siguiente camisa es ${c3[0]!.garment.code}, no reutiliza C1 ni C2`,
+  const c3 = await confirmCreated(
+    call,
+    (
+      await call("POST", "/v1/garments", {
+        items: [{ photoPath: up3[0]!.storagePath, category: "TOP" }],
+      })
+    ).json.results,
   );
+  check(c3[0]?.code === "C3", `la siguiente camisa es ${c3[0]?.code}, no reutiliza C1 ni C2`);
 
   // Vuelve a activa
   const back = (await setStatus(c1!.id, "ACTIVE")).json as G;

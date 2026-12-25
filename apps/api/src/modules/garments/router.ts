@@ -3,10 +3,12 @@ import { prisma } from "../../lib/prisma.ts";
 import type { StorageClient } from "../../lib/storage.ts";
 import { currentUser } from "../../middleware/loadUser.ts";
 import {
+  confirmGarments,
   createGarments,
   enqueuePendingTags,
   getGarment,
   listGarments,
+  listToReview,
   setGarmentStatus,
   updateGarment,
 } from "./service.ts";
@@ -23,6 +25,16 @@ export function createGarmentsRouter(storage: StorageClient): Router {
   /** POST /v1/garments/tag-pending → { queued } encola el etiquetado de las que no lo tienen (2.4) */
   router.post("/tag-pending", async (req, res) => {
     res.json({ queued: await enqueuePendingTags(prisma, currentUser(req).id) });
+  });
+
+  /** GET /v1/garments/review → { garments } por confirmar categoría, con la sugerencia de la IA (2.5) */
+  router.get("/review", async (req, res) => {
+    res.json({ garments: await listToReview(prisma, storage, currentUser(req).id) });
+  });
+
+  /** POST /v1/garments/confirm { items: [{ id, category }] } → { results: [{ id, ok, code }] } (2.5) */
+  router.post("/confirm", async (req, res) => {
+    res.json({ results: await confirmGarments(prisma, currentUser(req).id, req.body) });
   });
 
   /** GET /v1/garments/:id → detalle con todos los campos */

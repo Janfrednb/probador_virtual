@@ -12,6 +12,9 @@ import { loadEnv } from "../src/config/env.ts";
 import { createApp } from "../src/app.ts";
 import { adminConfigFromEnv, adminFetch, expectOk } from "./lib/supabaseAdmin.ts";
 
+// Sin cola de etiquetado: la base es compartida y el worker de Render tomaría estas prendas.
+process.env.TAG_ON_CREATE = "off";
+
 const cfg = adminConfigFromEnv();
 const prisma = new PrismaClient();
 const email = `pv-smoke-${Date.now()}@example.com`;

@@ -8,8 +8,12 @@ import { PrismaClient } from "@prisma/client";
 import type { AddressInfo } from "node:net";
 import { loadEnv } from "../src/config/env.ts";
 import { createApp } from "../src/app.ts";
+import { confirmCreated } from "./lib/confirm.ts";
 import { giveConsent } from "./lib/consent.ts";
 import { adminConfigFromEnv, adminFetch, expectOk } from "./lib/supabaseAdmin.ts";
+
+// Sin cola de etiquetado: la base es compartida y el worker de Render tomaría estas prendas.
+process.env.TAG_ON_CREATE = "off";
 
 // API en este mismo proceso (no hace falta pnpm dev); SMOKE_API_URL para probar otra.
 const server = process.env.SMOKE_API_URL ? undefined : createApp(loadEnv()).listen(0);
@@ -32,7 +36,7 @@ function check(ok: boolean, msg: string) {
 }
 
 type Result =
-  | { ok: true; created: boolean; garment: { id: string; code: string } }
+  | { ok: true; created: boolean; garment: { id: string; code: string | null; status: string } }
   | { ok: false; error: { code: string } };
 
 const authUser = (await expectOk(
@@ -96,7 +100,11 @@ try {
   const items = uploads.map((u) => ({ photoPath: u.storagePath, category: "TOP" }));
   const first = await call("POST", "/v1/garments", { items });
   const results = first.json.results as Result[];
-  const okCodes = results.flatMap((r) => (r.ok ? [r.garment.code] : []));
+  check(
+    results.every((r) => !r.ok || (r.garment.code === null && r.garment.status === "DRAFT")),
+    "2.5: las prendas nacen DRAFT y sin código hasta que se confirma la categoría",
+  );
+  const okCodes = (await confirmCreated(call, results)).map((r) => r.code ?? "");
   check(first.status === 201, `POST /v1/garments con 20 → ${first.status}`);
   check(okCodes.length === 19, `19 prendas creadas (${okCodes.length})`);
   const last = results[19];
@@ -126,10 +134,8 @@ try {
   });
   const retry = await call("POST", "/v1/garments", { items: [items[19]] });
   const r20 = (retry.json.results as Result[])[0];
-  check(
-    !!r20 && r20.ok && r20.created && r20.garment.code === "C20",
-    "reintento de la fallida crea C20",
-  );
+  const [c20] = await confirmCreated(call, retry.json.results);
+  check(!!r20 && r20.ok && r20.created && c20?.code === "C20", "reintento de la fallida crea C20");
 
   // Ruta de otro usuario.
   const foreign = await call("POST", "/v1/garments", {
@@ -162,9 +168,12 @@ try {
       items: us.map((u) => ({ photoPath: u.storagePath, category: "BOTTOM" })),
     });
   const [a, b] = await Promise.all([batch(up2.slice(0, 5)), batch(up2.slice(5))]);
-  const pCodes = [...(a.json.results as Result[]), ...(b.json.results as Result[])].flatMap((r) =>
-    r.ok ? [r.garment.code] : [],
-  );
+  // Los códigos se reservan al confirmar: dos confirmaciones simultáneas no deben chocar.
+  const [ca, cb] = await Promise.all([
+    confirmCreated(call, a.json.results),
+    confirmCreated(call, b.json.results),
+  ]);
+  const pCodes = [...ca, ...cb].flatMap((r) => (r.code ? [r.code] : []));
   check(
     pCodes.length === 10 && new Set(pCodes).size === 10,
     `2 lotes simultáneos → 10 códigos distintos (${[...pCodes].sort((x, y) => Number(x.slice(1)) - Number(y.slice(1))).join(" ")})`,
@@ -189,9 +198,10 @@ try {
       { photoPath: up3[1]!.storagePath, category: "SHOES" },
     ],
   });
-  const impCodes = (imp.json.results as Result[]).map((r) =>
-    r.ok ? r.garment.code : r.error.code,
-  );
+  const impRes = imp.json.results as Result[];
+  // La importada (Z14) nace ACTIVE con su código; la otra se confirma.
+  const confirmed = await confirmCreated(call, impRes.slice(1));
+  const impCodes = [impRes[0]!.ok ? impRes[0]!.garment.code : "error", confirmed[0]?.code];
   check(
     impCodes.join(",") === "Z14,Z15",
     `importar Z14 deja el siguiente en Z15 (${impCodes.join(", ")})`,

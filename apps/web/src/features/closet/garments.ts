@@ -14,6 +14,8 @@ export interface Garment {
   code: string | null;
   category: GarmentCategory | null;
   status: GarmentStatus;
+  /** Etiquetado con IA (2.4). */
+  tagStatus: TagStatus;
   subcategory: string | null;
   primaryColor: string | null;
   fit: GarmentFit | null;
@@ -25,7 +27,15 @@ export interface Garment {
   cutoutUrl: string | null;
 }
 
+export type TagStatus = "PENDING" | "PROCESSING" | "READY" | "ERROR";
+
 export interface GarmentDetail extends Garment {
+  colorHex: string | null;
+  pattern: string | null;
+  fabric: string | null;
+  formality: number | null;
+  seasons: string[];
+  usageNotes: string | null;
   priceCop: number | null;
   purchasedAt: string | null;
   notes: string | null;
@@ -55,13 +65,37 @@ export const GARMENTS_KEY = ["garments"] as const;
 export const ARCHIVED_KEY = ["garments", "archived"] as const;
 const detailKey = (id: string) => ["garment", id] as const;
 
+/**
+ * Hasta cuándo consultar seguido la lista mientras la IA etiqueta: se alarga al agregar
+ * prendas o al pedir "etiquetar". Una prenda PENDING no dice si ya está en la cola.
+ */
+let pollTagsUntil = 0;
+export const watchTagging = () => {
+  pollTagsUntil = Date.now() + 3 * 60_000;
+};
+
 export function useGarments() {
   return useQuery({
     queryKey: GARMENTS_KEY,
     queryFn: async () => (await api<{ garments: Garment[] }>("/v1/garments")).garments,
-    // Las URLs firmadas duran 1 h: se refrescan antes de que venzan.
     staleTime: 10 * 60_000,
-    refetchInterval: 45 * 60_000,
+    // Cada 4 s mientras se etiqueta; si no, antes de que venzan las URLs firmadas (1 h).
+    refetchInterval: (q) =>
+      q.state.data?.some((g) => g.tagStatus === "PROCESSING") || Date.now() < pollTagsUntil
+        ? 4000
+        : 45 * 60_000,
+  });
+}
+
+/** Encola el etiquetado de las prendas que no lo tienen (2.4). */
+export function useTagPending() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ queued: number }>("/v1/garments/tag-pending", { method: "POST" }),
+    onSuccess: () => {
+      watchTagging();
+      void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
+    },
   });
 }
 
@@ -109,6 +143,12 @@ export function useGarment(id: string) {
             lastWornAt: null,
             wearCount: 0,
             tagsSource: "NONE" as const,
+            colorHex: null,
+            pattern: null,
+            fabric: null,
+            formality: null,
+            seasons: [],
+            usageNotes: null,
           }
         : undefined;
     },
@@ -132,6 +172,7 @@ export function useUpdateGarment(id: string) {
 export function createGarments(
   items: { photoPath: string; category: GarmentCategory; code?: string }[],
 ) {
+  watchTagging(); // las prendas nuevas entran a la cola de etiquetado
   return api<{ results: CreateGarmentResult[] }>("/v1/garments", {
     method: "POST",
     body: JSON.stringify({ items }),

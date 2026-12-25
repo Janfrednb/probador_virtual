@@ -23,6 +23,9 @@ function fakeStorage() {
     async createSignedReadUrls() {
       throw new Error("no usado");
     },
+    async download() {
+      throw new Error("no usado");
+    },
     async objectExists() {
       throw new Error("no usado");
     },

@@ -9,7 +9,7 @@ import {
 } from "@pv/shared";
 import { useMe } from "../me/me.ts";
 import { useBodyPhotos } from "../photos/bodyPhotos.ts";
-import { useGarments } from "./garments.ts";
+import { useGarments, useTagPending } from "./garments.ts";
 import { GarmentThumb } from "./GarmentThumb.tsx";
 
 export function ClosetPage() {
@@ -23,6 +23,10 @@ export function ClosetPage() {
 
   const countBy = (cat: string) => garments.data?.filter((g) => g.category === cat).length ?? 0;
   const total = garments.data?.length ?? 0;
+  const tagging = garments.data?.filter((g) => g.tagStatus === "PROCESSING").length ?? 0;
+  const untagged =
+    garments.data?.filter((g) => g.tagStatus === "PENDING" || g.tagStatus === "ERROR").length ?? 0;
+  const tagPending = useTagPending();
 
   return (
     <main className="mx-auto max-w-md px-5 pt-6 pb-28">
@@ -54,6 +58,30 @@ export function ClosetPage() {
           </span>
           <span aria-hidden>→</span>
         </Link>
+      )}
+
+      {(tagging > 0 || untagged > 0) && (
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-oliva/15 px-4 py-3">
+          <span>
+            <span className="block text-sm font-medium">
+              {tagging > 0
+                ? `Etiquetando ${tagging} ${tagging === 1 ? "prenda" : "prendas"}…`
+                : `${untagged} ${untagged === 1 ? "prenda sin etiquetar" : "prendas sin etiquetar"}`}
+            </span>
+            <span className="block text-xs opacity-70">
+              La IA llena tipo, color, tela y formalidad; las necesita para armar tus pintas
+            </span>
+          </span>
+          {tagging === 0 && (
+            <button
+              onClick={() => tagPending.mutate()}
+              disabled={tagPending.isPending}
+              className="shrink-0 rounded-full bg-carbon px-3.5 py-2 text-xs font-medium text-hueso disabled:opacity-50"
+            >
+              {tagPending.isPending ? "…" : "Etiquetar"}
+            </button>
+          )}
+        </div>
       )}
 
       <form

@@ -85,9 +85,29 @@ export function GarmentPage() {
               <EditForm g={g} onDone={() => setEditing(false)} />
             ) : (
               <>
+                {(g.tagStatus === "PENDING" || g.tagStatus === "PROCESSING") && (
+                  <p className="mt-4 rounded-xl bg-oliva/15 p-3 text-sm">
+                    {g.tagStatus === "PROCESSING"
+                      ? "La IA está etiquetando esta prenda…"
+                      : "Todavía sin etiquetar. Desde Mi clóset puedes pedir que la IA la etiquete."}
+                  </p>
+                )}
+                {g.tagStatus === "ERROR" && (
+                  <p className="mt-4 rounded-xl bg-terracota/15 p-3 text-sm">
+                    No se pudo etiquetar con IA. Puedes reintentar desde Mi clóset o llenar los
+                    datos a mano.
+                  </p>
+                )}
                 <dl className="mt-5 divide-y divide-arena rounded-2xl bg-white/50 text-sm">
-                  <Row label="Color" value={g.primaryColor} />
+                  <Row label="Color" value={g.primaryColor} swatch={g.colorHex} />
                   <Row label="Fit" value={g.fit ? FIT_LABELS[g.fit] : null} />
+                  <Row label="Estampado" value={g.pattern} />
+                  <Row label="Tela" value={g.fabric} />
+                  <Row label="Formalidad" value={g.formality ? `${g.formality} de 5` : null} />
+                  <Row
+                    label="Temporada"
+                    value={g.seasons.length > 0 ? g.seasons.join(", ") : null}
+                  />
                   <Row label="Marca" value={g.brand} />
                   <Row label="Talla" value={g.size} />
                   <Row label="Precio" value={g.priceCop != null ? cop.format(g.priceCop) : null} />
@@ -111,6 +131,12 @@ export function GarmentPage() {
                     }
                   />
                 </dl>
+                {g.usageNotes && (
+                  <p className="mt-4 text-sm">
+                    <span className="font-medium">Cómo usarla: </span>
+                    {g.usageNotes}
+                  </p>
+                )}
                 {g.notes && <p className="mt-4 text-sm whitespace-pre-line">{g.notes}</p>}
                 {!garment.isPlaceholderData && g.status !== "DRAFT" && <StatusPicker g={g} />}
                 <button
@@ -215,11 +241,29 @@ function StatusPicker({ g }: { g: GarmentDetail }) {
   );
 }
 
-function Row({ label, value }: { label: string; value: string | null }) {
+function Row({
+  label,
+  value,
+  swatch,
+}: {
+  label: string;
+  value: string | null;
+  /** Hex del color (lo calcula la IA): muestra una muestra al lado del nombre. */
+  swatch?: string | null;
+}) {
   return (
     <div className="flex justify-between gap-4 px-4 py-2.5">
       <dt className="opacity-60">{label}</dt>
-      <dd className={`text-right ${value ? "" : "opacity-30"}`}>{value ?? "—"}</dd>
+      <dd className={`flex items-center gap-2 text-right ${value ? "" : "opacity-30"}`}>
+        {value && swatch && (
+          <span
+            aria-hidden
+            className="inline-block h-3.5 w-3.5 rounded-full border border-carbon/15"
+            style={{ backgroundColor: swatch }}
+          />
+        )}
+        {value ?? "—"}
+      </dd>
     </div>
   );
 }

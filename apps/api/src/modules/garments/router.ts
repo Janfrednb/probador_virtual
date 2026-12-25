@@ -4,6 +4,7 @@ import type { StorageClient } from "../../lib/storage.ts";
 import { currentUser } from "../../middleware/loadUser.ts";
 import {
   createGarments,
+  enqueuePendingTags,
   getGarment,
   listGarments,
   setGarmentStatus,
@@ -17,6 +18,11 @@ export function createGarmentsRouter(storage: StorageClient): Router {
   router.get("/", async (req, res) => {
     const archived = req.query.archived === "1";
     res.json({ garments: await listGarments(prisma, storage, currentUser(req).id, { archived }) });
+  });
+
+  /** POST /v1/garments/tag-pending → { queued } encola el etiquetado de las que no lo tienen (2.4) */
+  router.post("/tag-pending", async (req, res) => {
+    res.json({ queued: await enqueuePendingTags(prisma, currentUser(req).id) });
   });
 
   /** GET /v1/garments/:id → detalle con todos los campos */

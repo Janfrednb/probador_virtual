@@ -15,6 +15,8 @@ import {
 import { HttpError, badRequest, notFound } from "../../lib/errors.ts";
 import type { StorageClient } from "../../lib/storage.ts";
 import { claimExistingCode, reserveNextCode } from "./codes.ts";
+import { enqueue } from "../jobs/queue.ts";
+import { TAG_JOB } from "./tagging.ts";
 
 export const CreateGarmentsSchema = z.object({
   items: z
@@ -37,6 +39,7 @@ export const GARMENT_LIST_SELECT = {
   status: true,
   photoPath: true,
   cutoutPath: true,
+  tagStatus: true,
   subcategory: true,
   primaryColor: true,
   fit: true,
@@ -124,7 +127,39 @@ export async function createGarments(
     else if (!uploaded[i]) results.push(fail("not_uploaded", "La foto no se terminó de subir"));
     else results.push(await createOne(db, userId, item));
   }
+
+  // 2.4: cada prenda nueva entra a la cola de etiquetado. Si encolar falla, la prenda ya está
+  // creada igual y queda PENDING: "etiquetar pendientes" la recoge después.
+  for (const r of results) {
+    if (r.ok && r.created) await enqueueTag(db, userId, r.garment.id).catch(console.error);
+  }
   return results;
+}
+
+export function enqueueTag(db: PrismaClient, userId: string, garmentId: string) {
+  return enqueue(db, {
+    type: TAG_JOB,
+    key: `${TAG_JOB}:${garmentId}`,
+    payload: { garmentId },
+    userId,
+  });
+}
+
+/**
+ * Encola el etiquetado de las prendas del usuario que no lo tienen (las que ya existían antes
+ * de la IA o las que fallaron). Las vendidas y regaladas no se etiquetan.
+ */
+export async function enqueuePendingTags(db: PrismaClient, userId: string): Promise<number> {
+  const pending = await db.garment.findMany({
+    where: {
+      userId,
+      tagStatus: { in: ["PENDING", "ERROR"] },
+      status: { notIn: [...ARCHIVED_STATUSES] },
+    },
+    select: { id: true },
+  });
+  for (const g of pending) await enqueueTag(db, userId, g.id);
+  return pending.length;
 }
 
 async function createOne(

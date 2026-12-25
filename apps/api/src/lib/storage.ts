@@ -13,6 +13,8 @@ export interface StorageClient {
   /** Firma en bloque (una petición por bucket). Devuelve storagePath → URL; las que fallen no aparecen. */
   createSignedReadUrls(storagePaths: string[], expiresInSec: number): Promise<Map<string, string>>;
   objectExists(storagePath: string): Promise<boolean>;
+  /** Bytes de un objeto (lo usa el etiquetado con IA para mandar la foto). */
+  download(storagePath: string): Promise<Uint8Array>;
   /** Borra objetos (rutas completas `bucket/userId/...`). Los que no existen se ignoran. */
   deleteObjects(storagePaths: string[]): Promise<void>;
   /** Todos los objetos de un usuario en un bucket (`bucket/userId/...`), recorriendo páginas. */
@@ -97,6 +99,15 @@ export function createSupabaseStorage(opts: {
       if (res.ok) return true;
       if (res.status === 400 || res.status === 404) return false;
       throw new Error(`Storage info: HTTP ${res.status} ${await res.text()}`);
+    },
+
+    async download(storagePath) {
+      const { bucket, objectPath } = split(storagePath);
+      const res = await fetch(`${base}/object/authenticated/${bucket}/${objectPath}`, {
+        headers: { apikey: opts.serviceKey, Authorization: `Bearer ${opts.serviceKey}` },
+      });
+      if (!res.ok) throw new Error(`Storage download: HTTP ${res.status}`);
+      return new Uint8Array(await res.arrayBuffer());
     },
 
     async deleteObjects(storagePaths) {

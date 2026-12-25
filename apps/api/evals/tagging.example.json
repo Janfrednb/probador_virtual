@@ -1,0 +1,5 @@
+[
+  { "codigo": "C3", "categoria": "TOP", "color": ["blanco", "hueso"], "fit": ["regular", "relaxed"] },
+  { "codigo": "P1", "categoria": "BOTTOM", "color": ["azul"], "fit": ["slim", "regular"] },
+  { "foto": "chaqueta-cama.jpg", "categoria": "OUTERWEAR", "categoriaElegida": "OUTERWEAR", "color": ["verde", "oliva"] }
+]

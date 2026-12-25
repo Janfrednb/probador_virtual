@@ -36,7 +36,7 @@ const PHOTO_LABEL: Record<(typeof PHOTO_ORDER)[number], string> = {
  * Palabras que el perfil nunca debe usar (doc 4.1: proporciones y cortes, nunca el cuerpo).
  * Sin "peso" suelto ni "delgado": aparecen en telas ("buen peso", "punto delgado").
  */
-const BODY_TALK =
+export const BODY_TALK =
   /\b(gord\w*|grasa|barriga|panza|kilos?|adelgaz\w*|disimul\w*|defectos?|sobrepeso|obes\w*|bajar de peso|subir de peso|rollitos?|michelines?)\b/i;
 
 /** Frases del resultado que hablan del cuerpo en vez de cortes (vacío si está limpio). */

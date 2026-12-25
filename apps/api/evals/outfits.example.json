@@ -1,0 +1,21 @@
+[
+  {
+    "foto": "oficina-lunes.jpg",
+    "esperado": "funciona",
+    "ocasion": "CLIENTES",
+    "codigos": ["C14", "P4", "Z2"],
+    "nota": "La uso con clientes y siempre me dicen que me veo bien"
+  },
+  {
+    "foto": "salida-rayas.jpg",
+    "esperado": "funciona_con_ajustes",
+    "ocasion": "SALIDA",
+    "nota": "Me queda larga la camisa; por fuera se ve descuadrada"
+  },
+  {
+    "foto": "deporte-con-jean.jpg",
+    "esperado": "no_funciona",
+    "ocasion": "DEPORTE",
+    "clima": "calor"
+  }
+]

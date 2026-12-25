@@ -1,9 +1,10 @@
 import type { GarmentCategory } from "./enums.ts";
 
-// C = camisetas/camisas, P = pantalones, Ch = chaquetas, Z = zapatos, A = accesorios
+// C = camisetas/camisas, P = pantalones, V = vestidos y enterizos, Ch = chaquetas, Z = zapatos, A = accesorios
 export const CATEGORY_PREFIX: Record<GarmentCategory, string> = {
   TOP: "C",
   BOTTOM: "P",
+  DRESS: "V",
   OUTERWEAR: "Ch",
   SHOES: "Z",
   ACCESSORY: "A",
@@ -21,8 +22,10 @@ export function formatCode(category: GarmentCategory, n: number): string {
  * Interpreta un código como "C14", "ch3" o "Z 4".
  * "CH" se evalúa antes que "C" para no confundir Ch3 con C + "h3".
  */
-export function parseCode(raw: string): { category: GarmentCategory; prefix: string; n: number } | null {
-  const m = /^\s*(ch|[cpza])\s*(\d{1,4})\s*$/i.exec(raw);
+export function parseCode(
+  raw: string,
+): { category: GarmentCategory; prefix: string; n: number } | null {
+  const m = /^\s*(ch|[cpvza])\s*(\d{1,4})\s*$/i.exec(raw);
   if (!m) return null;
   const category = PREFIX_CATEGORY[m[1]!.toUpperCase()];
   const n = Number(m[2]);
@@ -38,7 +41,10 @@ export function normalizeCode(raw: string): string | null {
 
 /** Interpreta una fórmula de outfit como "C14 + P4 + Z4 + A5". Devuelve códigos canónicos o los inválidos. */
 export function parseOutfitFormula(formula: string): { codes: string[]; invalid: string[] } {
-  const parts = formula.split(/[+,]/).map((p) => p.trim()).filter(Boolean);
+  const parts = formula
+    .split(/[+,]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   const codes: string[] = [];
   const invalid: string[] = [];
   for (const p of parts) {
@@ -58,7 +64,10 @@ export function outfitSignature(codes: string[]): string {
  * Busca por código: "c14", "C 14" o solo "14". Coincidencia exacta primero, luego
  * los que empiezan igual (C1 → C1, C10, C11…). Con solo número, coincide en cualquier categoría.
  */
-export function searchByCode<T extends { code: string | null }>(items: readonly T[], raw: string): T[] {
+export function searchByCode<T extends { code: string | null }>(
+  items: readonly T[],
+  raw: string,
+): T[] {
   const q = raw.replace(/\s+/g, "").toLowerCase();
   if (!q) return [];
   const exact = normalizeCode(q);

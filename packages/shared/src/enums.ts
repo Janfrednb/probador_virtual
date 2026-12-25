@@ -1,7 +1,14 @@
 // Espejo de los enums de Prisma para el frontend (que no importa @prisma/client).
 // Si cambias un enum en schema.prisma, cámbialo aquí también.
 
-export const GARMENT_CATEGORIES = ["TOP", "BOTTOM", "OUTERWEAR", "SHOES", "ACCESSORY"] as const;
+export const GARMENT_CATEGORIES = [
+  "TOP",
+  "BOTTOM",
+  "DRESS",
+  "OUTERWEAR",
+  "SHOES",
+  "ACCESSORY",
+] as const;
 export type GarmentCategory = (typeof GARMENT_CATEGORIES)[number];
 
 export const GARMENT_FITS = ["SLIM", "REGULAR", "RELAXED", "BOXY", "OVERSIZE"] as const;
@@ -27,6 +34,7 @@ export type Occasion = (typeof OCCASIONS)[number];
 export const CATEGORY_LABELS: Record<GarmentCategory, string> = {
   TOP: "Camisetas y camisas",
   BOTTOM: "Pantalones",
+  DRESS: "Vestidos y enterizos",
   OUTERWEAR: "Chaquetas",
   SHOES: "Zapatos",
   ACCESSORY: "Accesorios",

@@ -30,7 +30,8 @@ enum BodyPhotoType {
 
 enum GarmentCategory {
   TOP        // C: camisetas, camisas, polos, buzos
-  BOTTOM     // P: pantalones, bermudas
+  BOTTOM     // P: pantalones, bermudas, faldas
+  DRESS      // V: vestidos y enterizos (prenda de una pieza)
   OUTERWEAR  // Ch: chaquetas, sobrecamisas, abrigos
   SHOES      // Z
   ACCESSORY  // A: gorras, relojes, cinturones, bolsos, gafas

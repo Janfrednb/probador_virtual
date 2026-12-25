@@ -95,7 +95,7 @@ export function profileText(p: ProfileInput): string {
 
 const INVENTORY_HEADER = [
   "INVENTARIO (solo prendas activas; cita únicamente estos códigos)",
-  "Prefijos: C camisetas y camisas, P pantalones, Ch chaquetas, Z zapatos, A accesorios.",
+  "Prefijos: C camisetas y camisas, P pantalones y faldas, V vestidos y enterizos, Ch chaquetas, Z zapatos, A accesorios.",
   "código | tipo | color | estampado | fit | tela | formalidad 1-5 | temporada | veces usada | último uso",
 ];
 
@@ -154,7 +154,7 @@ export async function buildContext(db: PrismaClient, userId: string) {
 
 // ───────────────────────── utilidades deterministas ─────────────────────────
 
-/** Orden por categoría (C, P, Ch, Z, A) y luego por número: C2 antes que C10. */
+/** Orden por categoría (C, P, V, Ch, Z, A) y luego por número: C2 antes que C10. */
 function codeKey(code: string): number {
   const p = parseCode(code);
   if (!p) return Number.MAX_SAFE_INTEGER;

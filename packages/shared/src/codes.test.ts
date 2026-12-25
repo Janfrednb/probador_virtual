@@ -1,10 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeCode, parseCode, parseOutfitFormula, outfitSignature, searchByCode } from "./codes.ts";
+import {
+  normalizeCode,
+  parseCode,
+  parseOutfitFormula,
+  outfitSignature,
+  searchByCode,
+} from "./codes.ts";
 
 test("parseCode distingue Ch de C", () => {
   assert.deepEqual(parseCode("Ch3"), { category: "OUTERWEAR", prefix: "Ch", n: 3 });
   assert.deepEqual(parseCode("c14"), { category: "TOP", prefix: "C", n: 14 });
+  assert.deepEqual(parseCode("v2"), { category: "DRESS", prefix: "V", n: 2 });
   assert.equal(parseCode("X1"), null);
   assert.equal(parseCode("C0"), null);
 });

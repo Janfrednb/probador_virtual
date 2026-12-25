@@ -73,7 +73,7 @@ Formato
 TAREA: etiquetar una prenda a partir de una foto para el inventario digital.
 
 - Identifica una sola prenda principal. Si hay varias, etiqueta la más centrada y marca "varias_prendas" en calidad.
-- Categoría: TOP (camisetas, camisas, polos, buzos, sacos de punto), BOTTOM (pantalones, bermudas), OUTERWEAR (chaquetas, sobrecamisas, abrigos, blazers), SHOES, ACCESSORY.
+- Categoría: TOP (camisetas, camisas, blusas, polos, buzos, sacos de punto, tops), BOTTOM (pantalones, jeans, bermudas, faldas), DRESS (vestidos, enterizos, jumpsuits: prendas de una pieza), OUTERWEAR (chaquetas, sobrecamisas, abrigos, blazers, gabardinas), SHOES, ACCESSORY (bolsos, cinturones, joyería, gorras, bufandas).
 - Color principal con un nombre de moda en español normalizado ("beige", "camel", "verde oliva", "azul marino", "gris medio", "crudo") y un hex aproximado.
 - Fit visible: slim, regular, relaxed, boxy u oversize. En prenda colgada o doblada, infiere por la proporción ancho/largo y la caída de hombros; si no se puede, usa la confianza baja.
 - Tela aparente (algodón, lino, jean, punto, poliéster técnico, cuero, gamuza, lona...). Es una estimación visual: dilo con la confianza.
@@ -89,7 +89,7 @@ TAREA: etiquetar una prenda a partir de una foto para el inventario digital.
 ```json
 {
   "calidad_foto": { "ok": true, "problemas": ["oscura | borrosa | recortada | varias_prendas | no_es_prenda"] },
-  "categoria": "TOP | BOTTOM | OUTERWEAR | SHOES | ACCESSORY",
+  "categoria": "TOP | BOTTOM | DRESS | OUTERWEAR | SHOES | ACCESSORY",
   "subcategoria": "camisa oxford",
   "color_principal": { "nombre": "beige", "hex": "#D8C8A8" },
   "colores_secundarios": ["blanco"],

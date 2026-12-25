@@ -91,7 +91,7 @@ probador_virtual/
         └── src/
             ├── index.ts
             ├── enums.ts          # espejo de los enums de Prisma para el frontend
-            ├── codes.ts          # prefijos C, P, Ch, Z, A ↔ categoría
+            ├── codes.ts          # prefijos C, P, V, Ch, Z, A ↔ categoría
             ├── api/              # tipos de request/response de cada endpoint
             └── ai/
                 └── schemas.ts    # esquemas Zod de las salidas de la IA

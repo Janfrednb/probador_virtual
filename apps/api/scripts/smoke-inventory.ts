@@ -96,7 +96,7 @@ try {
   userId = ((await call("GET", "/v1/me")).json as { id: string }).id;
 
   // ── Preparación: 150 prendas repartidas en categorías ──
-  const cats = ["TOP", "BOTTOM", "OUTERWEAR", "SHOES", "ACCESSORY"];
+  const cats = ["TOP", "BOTTOM", "DRESS", "OUTERWEAR", "SHOES", "ACCESSORY"];
   process.stdout.write(`Creando ${N} prendas de prueba…`);
   for (let i = 0; i < N; i += 20) {
     const count = Math.min(20, N - i);

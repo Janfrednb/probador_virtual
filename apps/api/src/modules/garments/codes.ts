@@ -38,7 +38,7 @@ export async function claimExistingCode(
 ): Promise<string> {
   const parsed = parseCode(rawCode);
   if (!parsed)
-    throw badRequest(`"${rawCode}" no es un código válido (usa C, P, Ch, Z o A + número)`);
+    throw badRequest(`"${rawCode}" no es un código válido (usa C, P, V, Ch, Z o A + número)`);
   if (parsed.category !== category) {
     throw badRequest(`El código ${parsed.prefix}${parsed.n} no corresponde a la categoría elegida`);
   }

@@ -6,14 +6,15 @@
 // después de recibir la respuesta. Verificar con la versión del SDK al implementar.
 
 import { z } from "zod";
+import { GARMENT_CATEGORIES } from "../enums.ts";
 
 export const PROMPT_VERSIONS = {
-  tagGarment: "tag-garment@1",
+  tagGarment: "tag-garment@2",
   styleProfile: "style-profile@1",
   evaluateOutfit: "evaluate-outfit@1",
 } as const;
 
-const Category = z.enum(["TOP", "BOTTOM", "OUTERWEAR", "SHOES", "ACCESSORY"]);
+const Category = z.enum(GARMENT_CATEGORIES);
 const Fit = z.enum(["slim", "regular", "relaxed", "boxy", "oversize"]);
 const Occasion = z.enum(["ESTUDIO", "CLIENTES", "SALIDA", "CASUAL", "EVENTO", "DEPORTE"]);
 const Confidence = z.number(); // 0..1 (validado aparte)
@@ -23,7 +24,14 @@ const GarmentCode = z.string(); // C14, P4, Ch3, Z4, A5 (validado contra inventa
 const PhotoQuality = z.object({
   ok: z.boolean(),
   problemas: z.array(
-    z.enum(["oscura", "borrosa", "recortada", "varias_prendas", "no_es_prenda", "cuerpo_incompleto"]),
+    z.enum([
+      "oscura",
+      "borrosa",
+      "recortada",
+      "varias_prendas",
+      "no_es_prenda",
+      "cuerpo_incompleto",
+    ]),
   ),
 });
 
@@ -89,7 +97,15 @@ export const StyleProfileSchema = z.object({
     nota_luz: z.string(),
   }),
   forma_cara: z.object({
-    forma: z.enum(["ovalada", "redonda", "cuadrada", "rectangular", "diamante", "corazon", "triangular"]),
+    forma: z.enum([
+      "ovalada",
+      "redonda",
+      "cuadrada",
+      "rectangular",
+      "diamante",
+      "corazon",
+      "triangular",
+    ]),
     confianza: Confidence,
     implicaciones: z.array(z.string()),
   }),

@@ -37,13 +37,13 @@ Formato
  * 4.2 Etiquetar prenda. Sin datos del usuario: el resultado se cachea por imagen para todos
  * (TagCache), así que no puede depender del estilo ni de la ciudad de nadie.
  */
-export const TAG_GARMENT_VERSION = "tag-garment@1";
+export const TAG_GARMENT_VERSION = "tag-garment@2";
 export const TAG_GARMENT_SYSTEM = `${BASE_SYSTEM}
 
 TAREA: etiquetar una prenda a partir de una foto para el inventario digital.
 
 - Identifica una sola prenda principal. Si hay varias, etiqueta la más centrada y marca "varias_prendas" en calidad.
-- Categoría: TOP (camisetas, camisas, blusas, polos, buzos, sacos de punto, tops; vestidos y enteros también van aquí y lo dices en la subcategoría), BOTTOM (pantalones, jeans, bermudas, faldas), OUTERWEAR (chaquetas, sobrecamisas, abrigos, blazers, gabardinas), SHOES, ACCESSORY (bolsos, cinturones, joyería, gorras, bufandas).
+- Categoría: TOP (camisetas, camisas, blusas, polos, buzos, sacos de punto, tops), BOTTOM (pantalones, jeans, bermudas, faldas), DRESS (vestidos, enterizos, jumpsuits: prendas de una pieza), OUTERWEAR (chaquetas, sobrecamisas, abrigos, blazers, gabardinas), SHOES, ACCESSORY (bolsos, cinturones, joyería, gorras, bufandas).
 - Subcategoría corta y concreta en español ("camisa oxford", "blusa de seda", "jean recto", "falda midi plisada", "mocasines").
 - Color principal con un nombre de moda en español normalizado ("beige", "camel", "verde oliva", "azul marino", "gris medio", "crudo") y un hex aproximado.
 - Fit visible: slim, regular, relaxed, boxy u oversize. En prenda colgada o doblada, infiere por la proporción ancho/largo y la caída de hombros; si no se puede, usa la confianza baja. En zapatos y accesorios usa regular.

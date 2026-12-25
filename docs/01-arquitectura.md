@@ -88,7 +88,7 @@ Express + TypeScript, organizado por módulos (`auth`, `profile`, `photos`, `gar
 
 ### Generación de códigos de prenda
 
-Prefijos: `C` camisetas/camisas, `P` pantalones, `Ch` chaquetas, `Z` zapatos, `A` accesorios. El número es **secuencial por usuario y prefijo y nunca se reutiliza** (si se vende C14, no vuelve a existir C14, para no romper el historial de outfits).
+Prefijos: `C` camisetas/camisas, `P` pantalones y faldas, `V` vestidos y enterizos (agregado el 2026-12-25), `Ch` chaquetas, `Z` zapatos, `A` accesorios. El número es **secuencial por usuario y prefijo y nunca se reutiliza** (si se vende C14, no vuelve a existir C14, para no romper el historial de outfits).
 
 Implementación: tabla `GarmentCodeCounter (userId, prefix, next)` y, dentro de una transacción, `UPDATE ... SET next = next + 1 RETURNING next`. Restricción única `(userId, code)` en `Garment` como red de seguridad.
 

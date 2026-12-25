@@ -48,8 +48,9 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 | 2.11 | "Guardar como outfit" y "Me lo puse hoy" desde la evaluación | Crea `Outfit` (origen EVALUATION) con firma; si ya existía, reutiliza; registrar uso actualiza `lastWornAt` y `wearCount` (adelanto mínimo de F4) |
 | 2.12 | Evals de evaluación de outfit: 10 fotos tuyas con veredicto esperado según tu criterio | Coincide en ≥ 8 de 10; ningún resultado viola los límites de tono (lenguaje sobre el cuerpo, lujo, medicamentos) |
 | 2.13 | Control de costos: tope diario de llamadas por usuario (Redis) y reporte simple de tokens por tarea | Superar el tope devuelve 429 con mensaje claro; ves el costo estimado del mes |
+| 2.14 | "Mis pintas favoritas": subir por lote fotos de outfits que ya usaste y te gustan (o de inspiración); la IA reconoce las prendas del inventario que aparecen, extrae patrones de gusto (colores, siluetas, combinaciones, estilo) y los guarda como semilla de `StyleProfile.learnedTastes`, con ideas nuevas a partir de ellos | Con 10 fotos tuyas: ≥ 80 % de las prendas visibles que están en el inventario se enlazan a su código correcto (las que no están se marcan "no está en tu clóset", nunca se inventa un código); el resumen de gustos es editable y aparece en el prompt de matches de la Fase 3 |
 
-**Fase 2 terminada cuando:** subir una prenda la deja etiquetada y recortada sin intervención, tienes tu perfil base generado y editado, y puedes tomarte una foto y recibir una evaluación útil que guardas como outfit.
+**Fase 2 terminada cuando:** subir una prenda la deja etiquetada y recortada sin intervención, tienes tu perfil base generado y editado, puedes tomarte una foto y recibir una evaluación útil que guardas como outfit, y tus pintas favoritas ya alimentan el resumen de gustos.
 
 ---
 
@@ -57,7 +58,7 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 
 - Generador híbrido (candidatos por código + reglas + selección y explicación de la IA), filtros de ocasión, clima y "no uso hace rato".
 - Pila de swipe con collage (foto del usuario + prendas recortadas), like/dislike/tap a detalle. Diseño en [07-swipe-ux.md](07-swipe-ux.md).
-- Aprendizaje de gustos: afinidades por prenda, color y par de prendas a partir de `SwipeEvent` (sin entrenar modelos); resumen en `StyleProfile.learnedTastes`.
+- Aprendizaje de gustos: afinidades por prenda, color y par de prendas a partir de `SwipeEvent` (sin entrenar modelos); resumen en `StyleProfile.learnedTastes`, que ya arranca con lo aprendido de las pintas favoritas (2.14), así las primeras sugerencias no salen a ciegas.
 - Plan semanal sin repetir prendas visibles en días seguidos.
 - **Terminado cuando:** 20 swipes seguidos sin esperas visibles; después de 50 swipes, la tasa de like sube frente a los primeros 20.
 

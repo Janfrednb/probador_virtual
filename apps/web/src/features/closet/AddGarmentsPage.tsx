@@ -57,15 +57,9 @@ export function AddGarmentsPage() {
 
   function addFiles(list: FileList | null) {
     if (!list) return;
-    const open = items.filter((i) => i.status !== "done").length;
-    const room = MAX_UPLOADS_PER_REQUEST - open;
     const files = [...list].filter((f) => f.type.startsWith("image/"));
-    if (files.length > room) {
-      setNotice(`Máximo ${MAX_UPLOADS_PER_REQUEST} por lote: se agregaron ${Math.max(room, 0)}.`);
-    } else {
-      setNotice(undefined);
-    }
-    const next = files.slice(0, Math.max(room, 0)).map((file): Item => ({
+    setNotice(undefined);
+    const next = files.map((file): Item => ({
       id: crypto.randomUUID(),
       file,
       preview: URL.createObjectURL(file),
@@ -116,20 +110,24 @@ export function AddGarmentsPage() {
         storagePath: paths.get(i.id),
         error: undefined,
       }));
-      try {
-        const { results } = await createGarments(
-          toCreate.map((i) => ({ photoPath: paths.get(i.id)!, category })),
-        );
-        results.forEach((r, k) => {
-          const id = new Set([toCreate[k]!.id]);
-          if (r.ok) patch(id, () => ({ status: "done", code: r.garment.code ?? undefined }));
-          else patch(id, () => ({ status: "error", error: r.error.message }));
-        });
-      } catch {
-        patch(new Set(toCreate.map((i) => i.id)), () => ({
-          status: "error",
-          error: "Sin conexión al guardar",
-        }));
+      // La API acepta hasta MAX_UPLOADS_PER_REQUEST por llamada: se guarda en grupos.
+      for (let start = 0; start < toCreate.length; start += MAX_UPLOADS_PER_REQUEST) {
+        const group = toCreate.slice(start, start + MAX_UPLOADS_PER_REQUEST);
+        try {
+          const { results } = await createGarments(
+            group.map((i) => ({ photoPath: paths.get(i.id)!, category })),
+          );
+          results.forEach((r, k) => {
+            const id = new Set([group[k]!.id]);
+            if (r.ok) patch(id, () => ({ status: "done", code: r.garment.code ?? undefined }));
+            else patch(id, () => ({ status: "error", error: r.error.message }));
+          });
+        } catch {
+          patch(new Set(group.map((i) => i.id)), () => ({
+            status: "error",
+            error: "Sin conexión al guardar",
+          }));
+        }
       }
       await queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
     }
@@ -149,9 +147,7 @@ export function AddGarmentsPage() {
         ← Mi clóset
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Agregar prendas</h1>
-      <p className="mt-1 text-sm opacity-60">
-        Hasta {MAX_UPLOADS_PER_REQUEST} fotos por lote, todas de la misma categoría.
-      </p>
+      <p className="mt-1 text-sm opacity-60">Todas las fotos que quieras, de la misma categoría.</p>
 
       <fieldset className="mt-5" disabled={locked}>
         <legend className="text-xs font-semibold tracking-wide uppercase opacity-60">

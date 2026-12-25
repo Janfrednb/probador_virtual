@@ -221,8 +221,15 @@ export async function generateProfile(deps: ProfileDeps, userId: string): Promis
       error: null,
     },
   });
-  const existing = await db.styleProfile.findUnique({ where: { userId }, select: { id: true } });
-  if (!existing) await acceptBlocks(db, userId, { blocks: [...PROFILE_BLOCKS] });
+  const existing = await db.styleProfile.findUnique({
+    where: { userId },
+    select: { targetStyle: true, priorities: true, editedByUser: true },
+  });
+  // Sin perfil (o solo con los gustos de "Mis pintas favoritas"): se aplica la propuesta entera.
+  const empty =
+    !existing ||
+    (!existing.editedByUser && existing.targetStyle === "" && existing.priorities.length === 0);
+  if (empty) await acceptBlocks(db, userId, { blocks: [...PROFILE_BLOCKS] });
   await db.profileGeneration.update({ where: { userId }, data: { status: "READY" } });
 }
 

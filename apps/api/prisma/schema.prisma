@@ -156,6 +156,7 @@ model User {
   jobs            Job[]
   trips           Trip[]
   profileDraft    ProfileGeneration?
+  favoriteLooks   FavoriteLook[]
 }
 
 model StyleProfile {
@@ -177,6 +178,22 @@ model StyleProfile {
   editedByUser   Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+// 2.14: foto de una pinta que le gusta (propia o de inspiración). La IA reconoce las prendas
+// del inventario; el resumen de gustos va a StyleProfile.learnedTastes.
+model FavoriteLook {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photoPath  String    // evaluations/{userId}/{uuid}.webp
+  status     JobStatus @default(PENDING)
+  result     Json?     // FavoriteLookResult saneado
+  outfitId   String?   @db.Uuid
+  outfit     Outfit?   @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 // 2.8: última propuesta de perfil de la IA. Se acepta por bloques en StyleProfile (2.9).
@@ -292,6 +309,7 @@ model Outfit {
   planDays      WeeklyPlanDay[]
   tripDays      TripDay[]
   evaluations   Evaluation[]
+  favoriteLooks FavoriteLook[]
 
   @@unique([userId, signature])
   @@index([userId, isFavorite])

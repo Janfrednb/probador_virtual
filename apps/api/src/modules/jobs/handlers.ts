@@ -5,6 +5,13 @@ import { TAG_JOB, giveUpTagging, tagGarment } from "../garments/tagging.ts";
 import { PermanentJobError, type JobHandler } from "./queue.ts";
 import { TRIP_PLAN_JOB, TRIP_SWAP_JOB, giveUpPlan, planTrip } from "../trips/plan.ts";
 import { PROFILE_JOB, generateProfile, giveUpGeneration } from "../profile/generate.ts";
+import {
+  FAVORITE_LOOK_JOB,
+  FAVORITE_TASTES_JOB,
+  analyzeLook,
+  giveUpLook,
+  summarizeTastes,
+} from "../favorites/favorites.ts";
 
 /** Trabajos que procesa el worker, por tipo. 2.6 sumará garment.removeBg. */
 export function createJobHandlers(deps: {
@@ -53,6 +60,21 @@ export function createJobHandlers(deps: {
         }
         throw err;
       }
+    },
+    [FAVORITE_LOOK_JOB]: async (job) => {
+      const { lookId } = job.payload as { lookId: string };
+      try {
+        await analyzeLook({ ...deps, ai: aiDeps }, lookId);
+      } catch (err) {
+        if (err instanceof PermanentJobError || job.attempts >= job.maxAttempts)
+          await giveUpLook(deps.db, lookId);
+        throw err;
+      }
+    },
+    // Si el resumen falla, los gustos anteriores se quedan como estaban.
+    [FAVORITE_TASTES_JOB]: async (job) => {
+      const { userId } = job.payload as { userId: string };
+      await summarizeTastes({ ...deps, ai: aiDeps }, userId);
     },
     // Cambiar una pinta: si falla, el día se queda con la que tenía (el trabajo queda en ERROR).
     [TRIP_SWAP_JOB]: async (job) => {

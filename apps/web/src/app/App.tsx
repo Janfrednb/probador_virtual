@@ -16,6 +16,7 @@ import { TripsPage } from "../features/trips/TripsPage.tsx";
 import { NewTripPage } from "../features/trips/NewTripPage.tsx";
 import { TripPage } from "../features/trips/TripPage.tsx";
 import { EvaluatePage } from "../features/evaluate/EvaluatePage.tsx";
+import { FavoritesPage } from "../features/favorites/FavoritesPage.tsx";
 import { EvaluationPage } from "../features/evaluate/EvaluationPage.tsx";
 import { OnboardingPage } from "../features/me/OnboardingPage.tsx";
 import { ProfilePage } from "../features/me/ProfilePage.tsx";
@@ -69,6 +70,14 @@ export function App() {
               element={
                 <RequireOnboarding>
                   <AddGarmentsPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/favorites"
+              element={
+                <RequireOnboarding>
+                  <FavoritesPage />
                 </RequireOnboarding>
               }
             />

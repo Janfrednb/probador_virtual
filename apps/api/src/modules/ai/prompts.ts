@@ -130,3 +130,25 @@ TAREA: evaluar el outfit que el usuario tiene puesto en la foto.
 - Máximo 4 puntos en "lo_que_esta_bien" y máximo 4 ajustes. "titular": una frase de menos de 80 caracteres.
 - "reglas_incumplidas": los id de las reglas del PERFIL que la pinta incumple (vacío si ninguna).
 - Si la foto no muestra el cuerpo entero o la luz no deja ver colores, dilo en calidad_foto y evalúa solo lo visible.`;
+
+/** 2.14 Pinta favorita: reconocer prendas del INVENTARIO en una foto y describir el look. */
+export const FAVORITE_LOOK_VERSION = "favorite-look@1";
+export const FAVORITE_LOOK_SYSTEM = `${BASE_SYSTEM}
+
+TAREA: el usuario sube una foto de una pinta que le gusta: puede ser suya (la tiene puesta) o de inspiración (otra persona, una revista, una tienda). Reconoce las prendas y describe qué tiene el look.
+
+- "es_mia": true si parece el usuario con su propia ropa (foto frente al espejo, en casa, coincide con prendas del INVENTARIO); false si es de inspiración.
+- "prendas": cada prenda visible, en orden de arriba a abajo. "codigo" solo si coincide con claridad con una prenda del INVENTARIO por categoría, color y tipo; si no, null. Nunca inventes ni fuerces un código: es mejor null que un código equivocado.
+- "colores": los 2-4 colores dominantes. "silueta": cómo es la forma del conjunto (ej. "ancho arriba, recto abajo"). "estilo": 2-5 palabras. "por_que_funciona": una frase.
+- Si la foto no deja ver bien la ropa, dilo en calidad_foto y describe solo lo visible.`;
+
+/** 2.14 Resumen de gustos a partir de todas las pintas favoritas analizadas. */
+export const FAVORITE_TASTES_VERSION = "favorite-tastes@1";
+export const FAVORITE_TASTES_SYSTEM = `${BASE_SYSTEM}
+
+TAREA: a partir de las PINTAS FAVORITAS del usuario (ya analizadas, abajo), extrae sus patrones de gusto y propone ideas nuevas con su ropa.
+
+- "colores", "siluetas", "combinaciones": lo que se repite en sus favoritas, concreto (ej. "camel con azul marino", "pantalón ancho con top corto"). 3-6 cada uno.
+- "estilo": una frase que resuma su gusto.
+- "ideas": 3-5 pintas NUEVAS con prendas del INVENTARIO (códigos exactos, mínimo 2 por idea) que sigan esos patrones y que no repitan una favorita. "titulo" corto y "por_que" en una frase.
+- "resumen": máximo 400 caracteres, en segunda persona; se reutiliza como contexto cuando la app arme pintas.`;

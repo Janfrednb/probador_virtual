@@ -81,6 +81,18 @@ export function StylePage() {
       ) : (
         <>
           <AiProfilePanel profile={profile.data} />
+          <Link
+            to="/favorites"
+            className="mt-3 flex items-center justify-between rounded-2xl bg-arena px-4 py-3"
+          >
+            <span>
+              <span className="block text-sm font-medium">Mis pintas favoritas</span>
+              <span className="block text-xs opacity-70">
+                Sube fotos de pintas que te gustan y la IA aprende tu gusto
+              </span>
+            </span>
+            <span aria-hidden>→</span>
+          </Link>
           <Editor key={profile.data?.updatedAt ?? "nuevo"} profile={profile.data} />
         </>
       )}

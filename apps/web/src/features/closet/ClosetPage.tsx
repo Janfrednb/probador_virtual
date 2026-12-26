@@ -12,12 +12,17 @@ import { useMe } from "../me/me.ts";
 import { useBodyPhotos } from "../photos/bodyPhotos.ts";
 import { searchByName, useGarments, useTagPending } from "./garments.ts";
 import { GarmentThumb } from "./GarmentThumb.tsx";
+import { useAlerts, useToday } from "../rotation/rotation.ts";
 
 export function ClosetPage() {
   const me = useMe();
   const bodyPhotos = useBodyPhotos();
   const photosDone = bodyPhotos.data?.length ?? 4;
   const garments = useGarments();
+  const today = useToday();
+  const alerts = useAlerts();
+  const wornToday = today.data?.logs.some((l) => l.daysAgo === 0) ?? false;
+  const forgotten = alerts.data?.length ?? 0;
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const hits = q.trim()
@@ -65,8 +70,45 @@ export function ClosetPage() {
 
       {total > 0 && (
         <Link
+          to="/today"
+          className={`mt-5 flex items-center justify-between rounded-2xl px-4 py-3.5 ${wornToday ? "bg-oliva/20" : "bg-carbon text-hueso"}`}
+        >
+          <span>
+            <span className="block text-sm font-semibold">
+              {wornToday ? "Hoy ya quedó registrado ✓" : "¿Qué te pusiste hoy?"}
+            </span>
+            <span className="block text-xs opacity-80">
+              {wornToday ? "Toca para agregar o cambiar" : "Regístralo en unos segundos"}
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+
+      {forgotten > 0 && (
+        <Link
+          to="/rotation"
+          role="status"
+          className="mt-2 flex items-center justify-between rounded-2xl bg-terracota/15 px-4 py-3"
+        >
+          <span>
+            <span className="block text-sm font-medium">
+              {forgotten === 1
+                ? "1 prenda sin usar hace rato"
+                : `${forgotten} prendas sin usar hace rato`}
+            </span>
+            <span className="block text-xs opacity-70">
+              Pruébalas, arréglalas o sácalas del clóset
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+
+      {total > 0 && (
+        <Link
           to="/probador"
-          className="mt-5 flex items-center justify-between rounded-2xl bg-camel px-4 py-3.5 text-hueso"
+          className="mt-2 flex items-center justify-between rounded-2xl bg-camel px-4 py-3.5 text-hueso"
         >
           <span>
             <span className="block text-sm font-semibold">Probador</span>
@@ -121,6 +163,21 @@ export function ClosetPage() {
           </span>
           <span aria-hidden>→</span>
         </Link>
+      )}
+
+      {total > 0 && (
+        <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+          <Link to="/stats" className="rounded-2xl bg-arena px-4 py-3 font-medium">
+            Estadísticas
+            <span className="block text-xs font-normal opacity-70">
+              Más usadas, llave, huérfanas
+            </span>
+          </Link>
+          <Link to="/rotation?tab=out" className="rounded-2xl bg-arena px-4 py-3 font-medium">
+            Salir de la ropa
+            <span className="block text-xs font-normal opacity-70">Vender o regalar</span>
+          </Link>
+        </div>
       )}
 
       {canRemoveBg && noCutout > 0 && (

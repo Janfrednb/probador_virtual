@@ -79,7 +79,7 @@ async function signOutfits(storage: StorageClient, outfits: OutfitWithGarments[]
         category: g.category,
         subcategory: g.subcategory,
         primaryColor: g.primaryColor,
-        thumbUrl: g.thumbUrl,
+        thumbUrl: g.thumbUrl ?? g.photoUrl,
         cutoutUrl: g.cutoutUrl,
       }));
 }

@@ -72,41 +72,90 @@ export function colombiaToday(now = new Date()): Date {
 }
 
 /**
- * "Me lo puse hoy" (adelanto mínimo de la Fase 4): un WearLog por pinta y día. Repetirlo el
- * mismo día no vuelve a contar el uso de las prendas.
+ * Registro de uso (2.11 y Fase 4). Un WearLog por pinta y día (o por prendas sueltas sin
+ * pinta). Cada prenda cuenta una sola vez por día aunque salga en dos registros.
  */
 export async function recordWear(
   db: PrismaClient,
   userId: string,
   input: {
-    outfitId: string;
+    outfitId?: string | null;
     garmentIds: string[];
     photoPath?: string | null;
     occasion?: Occasion | null;
+    wornOn?: Date;
   },
 ): Promise<{ wearLogId: string; counted: boolean }> {
-  const wornOn = colombiaToday();
+  const wornOn = input.wornOn ?? colombiaToday();
+  const ids = [...new Set(input.garmentIds)];
   return db.$transaction(async (tx) => {
-    const existing = await tx.wearLog.findFirst({
-      where: { userId, outfitId: input.outfitId, wornOn },
-      select: { id: true },
+    if (input.outfitId) {
+      const existing = await tx.wearLog.findFirst({
+        where: { userId, outfitId: input.outfitId, wornOn },
+        select: { id: true },
+      });
+      if (existing) return { wearLogId: existing.id, counted: false };
+    }
+    const already = await tx.wearLogItem.findMany({
+      where: { garmentId: { in: ids }, wearLog: { userId, wornOn } },
+      select: { garmentId: true },
     });
-    if (existing) return { wearLogId: existing.id, counted: false };
+    const done = new Set(already.map((a) => a.garmentId));
+    const fresh = ids.filter((id) => !done.has(id));
     const log = await tx.wearLog.create({
       data: {
         userId,
-        outfitId: input.outfitId,
+        outfitId: input.outfitId ?? null,
         wornOn,
         photoPath: input.photoPath ?? null,
         occasion: input.occasion ?? null,
-        items: { create: input.garmentIds.map((garmentId) => ({ garmentId })) },
+        items: { create: ids.map((garmentId) => ({ garmentId })) },
       },
       select: { id: true },
     });
-    await tx.garment.updateMany({
-      where: { userId, id: { in: input.garmentIds } },
-      data: { wearCount: { increment: 1 }, lastWornAt: wornOn },
+    if (fresh.length > 0) {
+      await tx.garment.updateMany({
+        where: { userId, id: { in: fresh } },
+        data: { wearCount: { increment: 1 } },
+      });
+      // lastWornAt nunca retrocede (registrar ayer no pisa un uso de hoy).
+      await tx.garment.updateMany({
+        where: {
+          userId,
+          id: { in: fresh },
+          OR: [{ lastWornAt: null }, { lastWornAt: { lt: wornOn } }],
+        },
+        data: { lastWornAt: wornOn },
+      });
+    }
+    return { wearLogId: log.id, counted: fresh.length > 0 };
+  });
+}
+
+/**
+ * Deshacer un registro: borra el WearLog y recalcula usos y último uso de sus prendas a partir
+ * de los registros que quedan (así nunca queda descuadrado).
+ */
+export async function undoWear(db: PrismaClient, userId: string, wearLogId: string) {
+  return db.$transaction(async (tx) => {
+    const log = await tx.wearLog.findFirst({
+      where: { id: wearLogId, userId },
+      select: { id: true, items: { select: { garmentId: true } } },
     });
-    return { wearLogId: log.id, counted: true };
+    if (!log) return false;
+    await tx.wearLog.delete({ where: { id: log.id } });
+    for (const { garmentId } of log.items) {
+      const days = await tx.wearLog.findMany({
+        where: { userId, items: { some: { garmentId } } },
+        select: { wornOn: true },
+        distinct: ["wornOn"],
+        orderBy: { wornOn: "desc" },
+      });
+      await tx.garment.updateMany({
+        where: { id: garmentId, userId },
+        data: { wearCount: days.length, lastWornAt: days[0]?.wornOn ?? null },
+      });
+    }
+    return true;
   });
 }

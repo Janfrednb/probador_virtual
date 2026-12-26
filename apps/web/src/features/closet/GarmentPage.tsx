@@ -23,6 +23,8 @@ import {
 import { ReviewCard } from "./ReviewPage.tsx";
 import { CutoutControls } from "../cutout/CutoutControls.tsx";
 import { PhotoStrip } from "./PhotoStrip.tsx";
+import { AnalysisBlock } from "../rotation/RotationPage.tsx";
+import { useAnalyze } from "../rotation/rotation.ts";
 
 const cop = new Intl.NumberFormat("es-CO", {
   style: "currency",
@@ -191,6 +193,9 @@ export function GarmentPage() {
                   </p>
                 )}
                 {g.notes && <p className="mt-4 text-sm whitespace-pre-line">{g.notes}</p>}
+                {!garment.isPlaceholderData && g.code && g.status !== "DRAFT" && (
+                  <GarmentAnalysis g={g} />
+                )}
                 {!garment.isPlaceholderData && g.status !== "DRAFT" && <StatusPicker g={g} />}
                 <button
                   onClick={() => setEditing(true)}
@@ -512,5 +517,40 @@ function DeleteGarment({ g }: { g: GarmentDetail }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** Fase 4: "¿por qué no la uso?" y, si está para vender, el anuncio para Marketplace. */
+function GarmentAnalysis({ g }: { g: GarmentDetail }) {
+  const analyze = useAnalyze();
+  const [copied, setCopied] = useState(false);
+  if (isArchived(g.status)) return null;
+  const selling = g.status === "TO_SELL";
+  return (
+    <section className="mt-5 rounded-2xl bg-arena p-3">
+      <h2 className="text-sm font-medium">{selling ? "Anuncio para Marketplace" : "Uso"}</h2>
+      {selling && g.marketplaceText && (
+        <>
+          <p className="mt-1 text-xs whitespace-pre-line">{g.marketplaceText}</p>
+          <button
+            onClick={() => {
+              void navigator.clipboard?.writeText(g.marketplaceText!).catch(() => undefined);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            className="mt-2 rounded-full bg-carbon px-3 py-1.5 text-xs text-hueso"
+          >
+            {copied ? "Copiado ✓" : "Copiar anuncio"}
+          </button>
+        </>
+      )}
+      <AnalysisBlock
+        status={g.analysisStatus}
+        analysis={g.analysis}
+        onAsk={() => analyze.mutate({ garmentId: g.id, sell: selling })}
+        asking={analyze.isPending}
+        error={analyze.error?.message}
+      />
+    </section>
   );
 }

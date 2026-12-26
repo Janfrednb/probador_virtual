@@ -37,6 +37,10 @@ export interface Garment {
 export type TagStatus = "PENDING" | "PROCESSING" | "READY" | "ERROR";
 
 export interface GarmentDetail extends Garment {
+  /** Fase 4: análisis de prenda olvidada y anuncio para vender. */
+  analysis: import("../rotation/rotation.ts").Analysis | null;
+  analysisStatus: import("../rotation/rotation.ts").AnalysisStatus;
+  marketplaceText: string | null;
   colorHex: string | null;
   pattern: string | null;
   fabric: string | null;
@@ -196,12 +200,19 @@ export function useGarment(id: string) {
             usageNotes: null,
             designDetails: null,
             extraPhotos: [],
+            analysis: null,
+            analysisStatus: null,
+            marketplaceText: null,
           }
         : undefined;
     },
     // Mientras la IA (re)etiqueta, el detalle se refresca solo.
+    // Lo mismo mientras analiza por qué no se usa (Fase 4).
     refetchInterval: (q) =>
-      q.state.data?.tagStatus === "PENDING" || q.state.data?.tagStatus === "PROCESSING"
+      q.state.data?.tagStatus === "PENDING" ||
+      q.state.data?.tagStatus === "PROCESSING" ||
+      q.state.data?.analysisStatus === "PENDING" ||
+      q.state.data?.analysisStatus === "PROCESSING"
         ? 4000
         : false,
   });

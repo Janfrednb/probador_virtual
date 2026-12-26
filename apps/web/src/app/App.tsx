@@ -28,6 +28,9 @@ import { StylePage } from "../features/style/StylePage.tsx";
 import { ProbadorPage } from "../features/probador/ProbadorPage.tsx";
 import { LikedPage } from "../features/probador/LikedPage.tsx";
 import { WeekPage } from "../features/week/WeekPage.tsx";
+import { TodayPage } from "../features/rotation/TodayPage.tsx";
+import { RotationPage } from "../features/rotation/RotationPage.tsx";
+import { StatsPage } from "../features/rotation/StatsPage.tsx";
 
 export function App() {
   const session = useSession();
@@ -122,6 +125,30 @@ export function App() {
               element={
                 <RequireOnboarding>
                   <LikedPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/today"
+              element={
+                <RequireOnboarding>
+                  <TodayPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/rotation"
+              element={
+                <RequireOnboarding>
+                  <RotationPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/stats"
+              element={
+                <RequireOnboarding>
+                  <StatsPage />
                 </RequireOnboarding>
               }
             />

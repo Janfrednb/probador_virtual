@@ -10,6 +10,7 @@ const TASK_LABELS: Record<string, string> = {
   favorite_outfits: "Pintas favoritas",
   matches: "Probador",
   plan_week: "Plan semanal",
+  analyze_garment: "Prendas olvidadas",
 };
 
 /** Uso de la IA (2.13): cuántas veces hoy frente al tope y costo estimado del mes. */

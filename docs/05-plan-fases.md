@@ -80,6 +80,14 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 - Estadísticas: más usadas, prendas llave (aparecen en más outfits con like), huérfanas (combinan con < 3).
 - **Terminado cuando:** registrar el día toma < 10 s y las alertas llegan como notificación (web push) o al abrir la app.
 
+**Hecho (2026-12-27):**
+- *Registro del día* (`/today`, `POST /v1/wear`): con un toque la pinta del plan de hoy, una reciente o una que le gustó; o tocar las prendas (forman pinta MANUAL si están completas). Hoy, ayer o antier; foto opcional; "Quitar" deshace y recalcula `wearCount`/`lastWornAt`. Cada prenda cuenta una vez por día. En la prueba e2e toma 2-5 s.
+- *Alertas* (`modules/rotation/`): 30 días (rotar) y 90 (decidir), contando desde el último uso o desde que entró al clóset; la de 90 reemplaza a la de 30; se cierran solas al usarla. Cron cada hora (revisa a quien no se revisó en 12 h) y también al abrir la app, porque Render free se duerme. Acciones: la pruebo (no avisa en 21 días), pausar 30 días, arreglar/vender/regalar (cambia el estado). Se avisan **al abrir la app** (tarjeta en Mi clóset); web push queda pendiente.
+- *Prenda olvidada* (`forgotten-garment@1`): la IA mira la foto, el uso, el costo por uso y con qué combina; da causas, una acción (con pinta para probar, arreglo con costo o anuncio con precio en COP) y un siguiente paso.
+- *Salir de la ropa*: prendas para vender/regalar con el anuncio para Marketplace listo para copiar.
+- *Estadísticas* (`/stats`): más usadas, prendas llave (en ≥ 2 pintas con ♥ o usadas), huérfanas (combinan con < 3), nunca registradas, costo por uso.
+- Pruebas: `smoke:rotation` (base real + IA con camisa dibujada), `e2e:rotation` (Chrome).
+
 ## Fase 5 · Compras — preliminar
 
 - Filtro antes de comprar (foto o captura).

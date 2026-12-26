@@ -137,6 +137,7 @@ model User {
   onboardedAt      DateTime? // null = falta completar el onboarding
   consents         Json? // { service: { v: 1, at: "..." }, research: false }
   dailyTryOnLimit  Int         @default(15)
+  alertsCheckedAt  DateTime? // F4: última revisión de prendas sin usar (cron o al abrir)
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
@@ -275,6 +276,9 @@ model Garment {
   statusChangedAt DateTime?
   notes           String?
   marketplaceText String? // F4: descripción lista para vender
+  analysis        Json? // F4: análisis de prenda olvidada (IA): causas, acción, anuncio
+  analysisStatus  JobStatus? // null = nunca se pidió
+  analyzedAt      DateTime?
 
   lastWornAt DateTime?
   wearCount  Int       @default(0)

@@ -143,7 +143,7 @@ async function getWeekById(
                   category: i.garment.category,
                   subcategory: i.garment.subcategory,
                   primaryColor: i.garment.primaryColor,
-                  thumbUrl: s?.thumbUrl ?? null,
+                  thumbUrl: s?.thumbUrl ?? s?.photoUrl ?? null,
                   cutoutUrl: s?.cutoutUrl ?? null,
                 };
               })

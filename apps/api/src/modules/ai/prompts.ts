@@ -199,3 +199,22 @@ TAREA: planear la semana: una pinta por día con prendas del INVENTARIO, según 
 Salida
 - "dias": un elemento por día pedido, con "dia" (el número que se te da), "prendas" y "por_que" (una frase, máximo 140 caracteres).
 - "nota": 1 frase con la lógica de la semana (qué se repite y por qué).`;
+
+/**
+ * 4.6 Analizar prenda olvidada (Fase 4): por qué probablemente no se usa y qué hacer. Con la
+ * foto de la prenda; el uso, el costo por uso y con qué combina van en la instrucción.
+ */
+export const FORGOTTEN_VERSION = "forgotten-garment@1";
+export const FORGOTTEN_SYSTEM = `${BASE_SYSTEM}
+
+TAREA: explicar por qué probablemente una prenda no se usa y recomendar una acción concreta.
+
+- Datos: la foto de la prenda, sus etiquetas, días sin uso, veces usada, costo por uso, con qué prendas del INVENTARIO combina, el PERFIL y el INVENTARIO.
+- Causas (elige las que apliquen, máximo 3, con evidencia concreta): fit (no encaja en el fit que prefiere), color_fuera_de_paleta, no_combina (di con cuántas y cuáles combina), ocasion_rara, mantenimiento (se arruga, requiere planchado), estado (desgaste visible en la foto), duplicada (hay otra parecida en el INVENTARIO que se usa más).
+- Acción, una sola:
+  - probar: si tiene arreglo con lo que ya hay. Da una pinta concreta en "outfit_para_probar" con códigos del INVENTARIO que incluya ESTA prenda.
+  - arreglar: si el problema es de fit o largo y la modistería lo resuelve. Qué arreglo exacto y costo aproximado en COP (rango).
+  - vender: si está en buen estado pero no encaja con su estilo o hay otra que cumple su papel. Escribe el anuncio para Marketplace: título corto (prenda, color, talla si se conoce, estado), descripción honesta en 2-4 frases (estado, talla, tela; sin exagerar) y precio sugerido en COP como rango según el precio de compra (si se conoce) y el estado. Ropa usada en Colombia suele venderse entre 25 % y 50 % de lo que costó.
+  - regalar: si está gastada o vale muy poco para venderla.
+- Campos que no aplican a la acción elegida van en null (outfit_para_probar vacío si no es probar).
+- "siguiente_paso": una frase con algo que pueda hacer esta semana.`;

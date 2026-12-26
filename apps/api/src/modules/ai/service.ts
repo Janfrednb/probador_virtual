@@ -22,7 +22,8 @@ export type AiTask =
   | "plan_trip"
   | "favorite_outfits"
   | "matches"
-  | "plan_week";
+  | "plan_week"
+  | "analyze_garment";
 
 export type AiEffort = "low" | "medium" | "high";
 

@@ -108,6 +108,24 @@ try {
     );
   }
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+  if (process.env.TRACE) {
+    page.on("request", (r) => {
+      if (/matches\/(swipe|undo)/.test(r.url()))
+        console.log(
+          `  → ${r.url().split("/v1/")[1]} ${r.postData() ?? ""} @${Date.now() % 100000}`,
+        );
+    });
+    page.on("response", (r) => {
+      if (/matches\/(swipe|undo)/.test(r.url()))
+        void r.text().then(
+          (t) =>
+            console.log(
+              `  ← ${r.url().split("/v1/")[1]} ${r.status()} ${t.slice(0, 80)} @${Date.now() % 100000}`,
+            ),
+          () => {},
+        );
+    });
+  }
   const shot = async (name) => {
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
   };
@@ -230,9 +248,12 @@ try {
   await page.waitForSelector("::-p-text(Descartada)");
   let stats = await until(async () => {
     const st = await call("GET", "/v1/matches/stats");
-    return { ...st, ok: st.total === 1 };
+    return { ...st, ok: st.total === 1 && st.likes === 0 };
   });
-  check(stats.total === 1 && stats.likes === 0, "arrastrar a la izquierda = no me gusta");
+  check(
+    stats.total === 1 && stats.likes === 0,
+    `arrastrar a la izquierda = no me gusta (total ${stats.total}, likes ${stats.likes})`,
+  );
   check((await topLabel()) !== first, "sale la siguiente pinta");
 
   // Teclado: → = me gusta
@@ -269,7 +290,10 @@ try {
       },
       { timeout: 20000 },
     )
-    .then(() => true, () => false);
+    .then(
+      () => true,
+      () => false,
+    );
   check(imgsOk, "la semana muestra las fotos de las prendas");
   await shot("3-semana");
   const n = (await page.$$("::-p-text(Cambiar esta pinta)")).length;

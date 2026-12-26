@@ -15,6 +15,7 @@ import {
 import { MATCH_JOB, generateDeck, giveUpDeck } from "../matches/generate.ts";
 import { WEEK_PLAN_JOB, WEEK_SWAP_JOB, giveUpWeek, planWeek } from "../week/plan.ts";
 import type { MatchFilters } from "@pv/shared";
+import { ANALYZE_JOB, analyzeGarment, giveUpAnalysis } from "../rotation/analyze.ts";
 
 /** Trabajos que procesa el worker, por tipo. 2.6 sumará garment.removeBg. */
 export function createJobHandlers(deps: {
@@ -22,6 +23,16 @@ export function createJobHandlers(deps: {
   storage: StorageClient;
 }): Record<string, JobHandler> {
   return {
+    [ANALYZE_JOB]: async (job) => {
+      const { garmentId, sell } = job.payload as { garmentId: string; sell?: boolean };
+      try {
+        await analyzeGarment({ ...deps, ai: aiDeps }, garmentId, { sell });
+      } catch (err) {
+        if (err instanceof PermanentJobError || job.attempts >= job.maxAttempts)
+          await giveUpAnalysis(deps.db, garmentId);
+        throw err;
+      }
+    },
     [TAG_JOB]: async (job) => {
       const { garmentId } = job.payload as { garmentId: string };
       try {

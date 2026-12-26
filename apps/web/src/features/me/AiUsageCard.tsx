@@ -8,6 +8,8 @@ const TASK_LABELS: Record<string, string> = {
   style_profile: "Perfil de estilo",
   evaluate_outfit: "Evaluar pintas",
   favorite_outfits: "Pintas favoritas",
+  matches: "Probador",
+  plan_week: "Plan semanal",
 };
 
 /** Uso de la IA (2.13): cuántas veces hoy frente al tope y costo estimado del mes. */

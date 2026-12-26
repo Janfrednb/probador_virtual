@@ -25,6 +25,9 @@ import { RequireConsent, RequireOnboarding } from "../features/me/RequireOnboard
 import { ConsentPage } from "../features/me/ConsentPage.tsx";
 import { BodyPhotosPage } from "../features/photos/BodyPhotosPage.tsx";
 import { StylePage } from "../features/style/StylePage.tsx";
+import { ProbadorPage } from "../features/probador/ProbadorPage.tsx";
+import { LikedPage } from "../features/probador/LikedPage.tsx";
+import { WeekPage } from "../features/week/WeekPage.tsx";
 
 export function App() {
   const session = useSession();
@@ -103,6 +106,30 @@ export function App() {
               element={
                 <RequireOnboarding>
                   <EvaluationPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/probador"
+              element={
+                <RequireOnboarding>
+                  <ProbadorPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/probador/likes"
+              element={
+                <RequireOnboarding>
+                  <LikedPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/week"
+              element={
+                <RequireOnboarding>
+                  <WeekPage />
                 </RequireOnboarding>
               }
             />

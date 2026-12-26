@@ -12,6 +12,9 @@ import {
   giveUpLook,
   summarizeTastes,
 } from "../favorites/favorites.ts";
+import { MATCH_JOB, generateDeck, giveUpDeck } from "../matches/generate.ts";
+import { WEEK_PLAN_JOB, WEEK_SWAP_JOB, giveUpWeek, planWeek } from "../week/plan.ts";
+import type { MatchFilters } from "@pv/shared";
 
 /** Trabajos que procesa el worker, por tipo. 2.6 sumará garment.removeBg. */
 export function createJobHandlers(deps: {
@@ -75,6 +78,32 @@ export function createJobHandlers(deps: {
     [FAVORITE_TASTES_JOB]: async (job) => {
       const { userId } = job.payload as { userId: string };
       await summarizeTastes({ ...deps, ai: aiDeps }, userId);
+    },
+    // Probador: una tanda de tarjetas. Sin IA sale igual (orden del código); solo falla la base.
+    [MATCH_JOB]: async (job) => {
+      const { userId, filters } = job.payload as { userId: string; filters: MatchFilters };
+      try {
+        await generateDeck({ db: deps.db, ai: aiDeps }, userId, filters);
+      } catch (err) {
+        if (err instanceof PermanentJobError || job.attempts >= job.maxAttempts)
+          await giveUpDeck(deps.db, userId, filters);
+        throw err;
+      }
+    },
+    // Plan semanal: sin IA lo arma el código; solo falla si falla la base.
+    [WEEK_PLAN_JOB]: async (job) => {
+      const { planId } = job.payload as { planId: string };
+      try {
+        await planWeek({ db: deps.db, ai: aiDeps }, planId);
+      } catch (err) {
+        if (err instanceof PermanentJobError || job.attempts >= job.maxAttempts)
+          await giveUpWeek(deps.db, planId);
+        throw err;
+      }
+    },
+    [WEEK_SWAP_JOB]: async (job) => {
+      const { planId, dayIndex } = job.payload as { planId: string; dayIndex: number };
+      await planWeek({ db: deps.db, ai: aiDeps }, planId, [dayIndex]);
     },
     // Cambiar una pinta: si falla, el día se queda con la que tenía (el trabajo queda en ERROR).
     [TRIP_SWAP_JOB]: async (job) => {

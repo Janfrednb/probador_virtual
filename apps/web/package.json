@@ -15,7 +15,8 @@
     "e2e:favorites": "node scripts/e2e-favorites.mjs",
     "e2e:cutout": "node scripts/e2e-cutout.mjs",
     "e2e:garment-manage": "node scripts/e2e-garment-manage.mjs",
-    "e2e:garment-photos": "node scripts/e2e-garment-photos.mjs"
+    "e2e:garment-photos": "node scripts/e2e-garment-photos.mjs",
+    "e2e:probador": "node scripts/e2e-probador.mjs"
   },
   "dependencies": {
     "@pv/shared": "workspace:*",
@@ -24,6 +25,7 @@
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-persist-client": "^5.108.7",
     "browser-image-compression": "^2.0.2",
+    "framer-motion": "^15.0.3",
     "idb-keyval": "^6.3.0",
     "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",

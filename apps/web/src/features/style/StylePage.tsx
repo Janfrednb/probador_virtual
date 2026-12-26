@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { SwipeLearning } from "../probador/SwipeLearning.tsx";
 import { Link } from "react-router";
 import {
   CONTRASTS,
@@ -93,6 +94,7 @@ export function StylePage() {
             </span>
             <span aria-hidden>→</span>
           </Link>
+          <SwipeLearning />
           <Editor key={profile.data?.updatedAt ?? "nuevo"} profile={profile.data} />
         </>
       )}

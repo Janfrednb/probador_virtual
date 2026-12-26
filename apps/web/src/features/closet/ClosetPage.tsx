@@ -65,8 +65,38 @@ export function ClosetPage() {
 
       {total > 0 && (
         <Link
+          to="/probador"
+          className="mt-5 flex items-center justify-between rounded-2xl bg-camel px-4 py-3.5 text-hueso"
+        >
+          <span>
+            <span className="block text-sm font-semibold">Probador</span>
+            <span className="block text-xs opacity-85">
+              Desliza pintas armadas con tu clóset: ♥ las guarda y la app aprende tu gusto
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+
+      {total > 0 && (
+        <Link
+          to="/week"
+          className="mt-2 flex items-center justify-between rounded-2xl bg-arena px-4 py-3"
+        >
+          <span>
+            <span className="block text-sm font-medium">Mi semana</span>
+            <span className="block text-xs opacity-70">
+              Una pinta por día sin repetir la de arriba en días seguidos
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+
+      {total > 0 && (
+        <Link
           to="/trips"
-          className="mt-5 flex items-center justify-between rounded-2xl bg-carbon px-4 py-3 text-hueso"
+          className="mt-2 flex items-center justify-between rounded-2xl bg-carbon px-4 py-3 text-hueso"
         >
           <span>
             <span className="block text-sm font-medium">¿Te vas de viaje?</span>

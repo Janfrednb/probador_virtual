@@ -33,9 +33,16 @@ export interface StoragePath {
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const STORAGE_PATH_RE = new RegExp(`^(${STORAGE_BUCKETS.join("|")})/(${UUID})/(${UUID})(_t)?\\.(webp|jpg|png)$`);
+const STORAGE_PATH_RE = new RegExp(
+  `^(${STORAGE_BUCKETS.join("|")})/(${UUID})/(${UUID})(_t)?\\.(webp|jpg|png)$`,
+);
 
-export function buildStoragePath(bucket: StorageBucket, userId: string, fileId: string, contentType: UploadContentType): string {
+export function buildStoragePath(
+  bucket: StorageBucket,
+  userId: string,
+  fileId: string,
+  contentType: UploadContentType,
+): string {
   return `${bucket}/${userId}/${fileId}.${UPLOAD_CONTENT_TYPES[contentType]}`;
 }
 
@@ -63,7 +70,13 @@ export function thumbPathFor(storagePath: string): string {
 export const THUMB_MAX_PX = 320;
 
 /** true solo si la ruta es válida y pertenece al usuario (y, si se indica, al bucket esperado). */
-export function isOwnedStoragePath(storagePath: string, userId: string, bucket?: StorageBucket): boolean {
+export function isOwnedStoragePath(
+  storagePath: string,
+  userId: string,
+  bucket?: StorageBucket,
+): boolean {
   const p = parseStoragePath(storagePath);
-  return p !== null && p.userId === userId.toLowerCase() && (bucket === undefined || p.bucket === bucket);
+  return (
+    p !== null && p.userId === userId.toLowerCase() && (bucket === undefined || p.bucket === bucket)
+  );
 }

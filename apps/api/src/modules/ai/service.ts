@@ -16,7 +16,13 @@ export const AI_MODEL = "claude-opus-5-5";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 export type AiTask =
-  "tag_garment" | "style_profile" | "evaluate_outfit" | "plan_trip" | "favorite_outfits";
+  | "tag_garment"
+  | "style_profile"
+  | "evaluate_outfit"
+  | "plan_trip"
+  | "favorite_outfits"
+  | "matches"
+  | "plan_week";
 
 export type AiEffort = "low" | "medium" | "high";
 

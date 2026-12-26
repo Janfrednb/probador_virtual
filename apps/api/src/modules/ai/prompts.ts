@@ -157,3 +157,45 @@ TAREA: a partir de las PINTAS FAVORITAS del usuario (ya analizadas, abajo), extr
 - "estilo": una frase que resuma su gusto.
 - "ideas": 3-5 pintas NUEVAS con prendas del INVENTARIO (códigos exactos, mínimo 2 por idea) que sigan esos patrones y que no repitan una favorita. "titulo" corto y "por_que" en una frase.
 - "resumen": máximo 400 caracteres, en segunda persona; se reutiliza como contexto cuando la app arme pintas.`;
+
+/**
+ * 4.5 Generar matches (Fase 3): el código ya armó y filtró los candidatos; la IA elige los
+ * mejores, los ordena, les pone nombre y explica. Solo texto (sin imágenes).
+ */
+export const MATCHES_VERSION = "matches@1";
+export const MATCHES_SYSTEM = `${BASE_SYSTEM}
+
+TAREA: elegir y explicar pintas a partir de candidatos que ya armó la app con el clóset de la persona.
+
+- Recibes una lista numerada de CANDIDATOS (códigos del INVENTARIO), los FILTROS activos y lo que la persona votó (le gustó / no le gustó). El PERFIL y el INVENTARIO van antes.
+- Elige los mejores N que se piden, variados: no pongas la misma prenda protagonista en dos pintas seguidas. Si un candidato no te convence, no lo elijas; es mejor devolver menos.
+- Respeta las reglas del PERFIL (las de color, materiales, fit y capas) y la paleta: lo que favorece cerca de la cara.
+- Puedes cambiar como máximo UNA prenda de un candidato por otra del INVENTARIO si mejora claramente la pinta (misma categoría); explica el cambio en "cambio". Si no cambias nada, "cambio" va vacío.
+- Pinta completa: parte de arriba (C) y de abajo (P), o un vestido o enterizo (V); con zapatos (Z) si el candidato los trae. Una capa (Ch) solo si aporta o el clima la pide.
+- Si el filtro "no uso hace rato" está activo, cada pinta debe conservar al menos una de las prendas marcadas como olvidadas.
+
+Salida
+- "candidato": el número del candidato que tomaste.
+- "prendas": los códigos finales de la pinta.
+- "nombre": 2 a 5 palabras que la describan ("Camel sobre blanco").
+- "por_que": una frase de por qué funciona (color, proporción, ocasión), máximo 140 caracteres.
+- "protagonista": el código de la prenda que manda en la pinta.`;
+
+/**
+ * Plan semanal (Fase 3): una pinta por día según la ocasión, sin repetir lo visible en días
+ * seguidos. Los candidatos por ocasión los arma el código; la semana va en la instrucción.
+ */
+export const PLAN_WEEK_VERSION = "plan-week@1";
+export const PLAN_WEEK_SYSTEM = `${BASE_SYSTEM}
+
+TAREA: planear la semana: una pinta por día con prendas del INVENTARIO, según la ocasión de cada día, para que la persona no tenga que pensar qué ponerse.
+
+- Para cada ocasión recibes CANDIDATOS ya filtrados por la app (formalidad, reglas, gustos). Elige uno por día; puedes cambiar como máximo una prenda de un candidato por otra del INVENTARIO si mejora la pinta, o usar una de las PINTAS QUE LE GUSTARON si sirve para esa ocasión.
+- Nunca repitas en dos días seguidos la parte de arriba (C), el vestido (V) ni la capa (Ch). El pantalón y los zapatos sí se pueden repetir.
+- Ninguna pinta exactamente igual a otra de la semana.
+- Prefiere lo que se usa poco cuando dé igual, y reparte: que la semana no gire alrededor de las mismas 3 prendas.
+- Usa los códigos exactos del INVENTARIO. Pinta completa: arriba (C) y abajo (P), o un vestido (V); con zapatos (Z) si hay en el inventario.
+
+Salida
+- "dias": un elemento por día pedido, con "dia" (el número que se te da), "prendas" y "por_que" (una frase, máximo 140 caracteres).
+- "nota": 1 frase con la lógica de la semana (qué se repite y por qué).`;

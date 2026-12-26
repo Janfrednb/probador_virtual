@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SwipeTastes } from "../matches/affinity.ts";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { AI_DAILY_LIMIT, GARMENT_CATEGORIES, type GarmentCategory } from "@pv/shared";
 import { HttpError, badRequest, notFound } from "../../lib/errors.ts";
@@ -55,6 +56,8 @@ export interface LearnedTastes extends TastesResult {
   pintas: number;
   editadoPorUsuario: boolean;
   actualizado: string;
+  /** Fase 3: lo aprendido de los votos del probador (solo código, matches/tastes.ts). */
+  swipes?: SwipeTastes;
 }
 
 /** Códigos del inventario o null: nunca un código inventado (criterio de la 2.14). */
@@ -284,6 +287,8 @@ export async function summarizeTastes(deps: FavoriteDeps, userId: string): Promi
     fuente: "favoritas",
     pintas: results.length,
     actualizado: new Date().toISOString(),
+    // Lo aprendido del probador (Fase 3) se conserva.
+    ...(prev?.swipes ? { swipes: prev.swipes } : {}),
   };
   const json = learned as unknown as Prisma.InputJsonValue;
   await db.styleProfile.upsert({
@@ -325,7 +330,10 @@ export async function listFavorites(db: PrismaClient, storage: StorageClient, us
       photoUrl: urls.get(l.photoPath) ?? null,
       result: l.result as FavoriteLookResult | null,
     })),
-    tastes: (profile?.learnedTastes ?? null) as LearnedTastes | null,
+    // Solo si ya hay resumen de favoritas: lo del probador solo (swipes) no es un resumen.
+    tastes: (profile?.learnedTastes as Partial<LearnedTastes> | null)?.fuente
+      ? (profile!.learnedTastes as unknown as LearnedTastes)
+      : null,
     summarizing: summarizing > 0,
   };
 }
@@ -342,7 +350,7 @@ export async function editTastes(db: PrismaClient, userId: string, raw: unknown)
     select: { learnedTastes: true },
   });
   const prev = profile?.learnedTastes as LearnedTastes | null | undefined;
-  if (!prev) throw notFound("Aún no hay gustos aprendidos");
+  if (!prev?.fuente) throw notFound("Aún no hay gustos aprendidos");
   const next: LearnedTastes = { ...prev, resumen: body.data.resumen, editadoPorUsuario: true };
   await db.styleProfile.update({
     where: { userId },

@@ -8,8 +8,8 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL")  // pooler de Supabase en modo sesión (ver .env.example)
-  directUrl = env("DIRECT_URL")    // conexión directa para migraciones
+  url       = env("DATABASE_URL") // pooler de Supabase en modo sesión (ver .env.example)
+  directUrl = env("DIRECT_URL") // conexión directa para migraciones
 }
 
 // ─────────────────────────── Enums ───────────────────────────
@@ -29,12 +29,12 @@ enum BodyPhotoType {
 }
 
 enum GarmentCategory {
-  TOP        // C: camisetas, camisas, polos, buzos
-  BOTTOM     // P: pantalones, bermudas, faldas
-  DRESS      // V: vestidos y enterizos (prenda de una pieza)
-  OUTERWEAR  // Ch: chaquetas, sobrecamisas, abrigos
-  SHOES      // Z
-  ACCESSORY  // A: gorras, relojes, cinturones, bolsos, gafas
+  TOP // C: camisetas, camisas, polos, buzos
+  BOTTOM // P: pantalones, bermudas, faldas
+  DRESS // V: vestidos y enterizos (prenda de una pieza)
+  OUTERWEAR // Ch: chaquetas, sobrecamisas, abrigos
+  SHOES // Z
+  ACCESSORY // A: gorras, relojes, cinturones, bolsos, gafas
 }
 
 enum GarmentFit {
@@ -46,9 +46,9 @@ enum GarmentFit {
 }
 
 enum GarmentStatus {
-  DRAFT       // subida, esperando confirmación de categoría
+  DRAFT // subida, esperando confirmación de categoría
   ACTIVE
-  TO_FIX      // para arreglar (modistería)
+  TO_FIX // para arreglar (modistería)
   TO_SELL
   TO_GIVE
   SOLD
@@ -58,7 +58,7 @@ enum GarmentStatus {
 enum TagSource {
   NONE
   AI
-  MANUAL      // el usuario corrigió: la IA no vuelve a sobreescribir
+  MANUAL // el usuario corrigió: la IA no vuelve a sobreescribir
 }
 
 enum JobStatus {
@@ -118,95 +118,97 @@ enum AlertStatus {
 // ─────────────────────────── Usuario y perfil ───────────────────────────
 
 model User {
-  id              String       @id @default(uuid()) @db.Uuid
-  authId          String       @unique // id de Supabase Auth
-  displayName     String?
-  heightCm        Int?
-  sizes           Json?        // { top: "M", bottom: "32", shoes: "41", ... }
+  id               String      @id @default(uuid()) @db.Uuid
+  authId           String      @unique // id de Supabase Auth
+  displayName      String?
+  heightCm         Int?
+  sizes            Json? // { top: "M", bottom: "32", shoes: "41", ... }
   monthlyBudgetCop Int         @default(100000)
-  city            String       @default("Medellín")
-  country         String       @default("CO")
-  climate         ClimateType  @default(TEMPLADO_LLUVIOSO)
-  timezone        String       @default("America/Bogota")
-  weeklyOccasions Json?        // { ESTUDIO: 3, CLIENTES: 2, SALIDA: 1 }
-  stylesLiked     String[]
-  stylesDisliked  String[]
-  references      String[]     // URLs o descripciones de referencia
-  preferredStores String[]     // Koaj, H&M, Pull&Bear...
-  declaredRules   String[]     // reglas que el usuario ya usa, en sus palabras (entrada del perfil con IA, F2)
-  onboardedAt     DateTime?    // null = falta completar el onboarding
-  consents        Json?        // { service: { v: 1, at: "..." }, research: false }
-  dailyTryOnLimit Int          @default(15)
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  city             String      @default("Medellín")
+  country          String      @default("CO")
+  climate          ClimateType @default(TEMPLADO_LLUVIOSO)
+  timezone         String      @default("America/Bogota")
+  weeklyOccasions  Json? // { ESTUDIO: 3, CLIENTES: 2, SALIDA: 1 }
+  stylesLiked      String[]
+  stylesDisliked   String[]
+  references       String[] // URLs o descripciones de referencia
+  preferredStores  String[] // Koaj, H&M, Pull&Bear...
+  declaredRules    String[] // reglas que el usuario ya usa, en sus palabras (entrada del perfil con IA, F2)
+  onboardedAt      DateTime? // null = falta completar el onboarding
+  consents         Json? // { service: { v: 1, at: "..." }, research: false }
+  dailyTryOnLimit  Int         @default(15)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 
-  styleProfile    StyleProfile?
-  bodyPhotos      BodyPhoto[]
-  garments        Garment[]
-  codeCounters    GarmentCodeCounter[]
-  outfits         Outfit[]
-  tryOnImages     TryOnImage[]
-  swipeEvents     SwipeEvent[]
-  wearLogs        WearLog[]
-  evaluations     Evaluation[]
-  shoppingItems   ShoppingItem[]
-  alerts          Alert[]
-  weeklyPlans     WeeklyPlan[]
-  aiCalls         AiCallLog[]
-  jobs            Job[]
-  trips           Trip[]
-  profileDraft    ProfileGeneration?
-  favoriteLooks   FavoriteLook[]
+  styleProfile  StyleProfile?
+  bodyPhotos    BodyPhoto[]
+  garments      Garment[]
+  codeCounters  GarmentCodeCounter[]
+  outfits       Outfit[]
+  tryOnImages   TryOnImage[]
+  swipeEvents   SwipeEvent[]
+  wearLogs      WearLog[]
+  evaluations   Evaluation[]
+  shoppingItems ShoppingItem[]
+  alerts        Alert[]
+  weeklyPlans   WeeklyPlan[]
+  aiCalls       AiCallLog[]
+  jobs          Job[]
+  trips         Trip[]
+  profileDraft  ProfileGeneration?
+  favoriteLooks FavoriteLook[]
+  matchCards    MatchCard[]
+  matchDecks    MatchDeck[]
 }
 
 model StyleProfile {
-  id             String   @id @default(uuid()) @db.Uuid
-  userId         String   @unique @db.Uuid
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // Salidas de la IA, editables por el usuario. Validadas con Zod (packages/shared).
-  proportions    Json     // { torso, piernas, hombros, notas[] }
-  colorimetry    Json     // { subtono, contraste, paleta[], evitar[] }
-  faceShape      String?
-  targetStyle    String   // "urbano minimalista con toque old money"
-  priorities     String[] // top 3
-  rules          Json     // StyleRule[]: { id, tipo, params, texto, activa }
-  learnedTastes  Json?    // F3: preferencias aprendidas de swipes (resumen)
-  summary        String?  // texto corto para el contexto de la IA
+  proportions   Json // { torso, piernas, hombros, notas[] }
+  colorimetry   Json // { subtono, contraste, paleta[], evitar[] }
+  faceShape     String?
+  targetStyle   String // "urbano minimalista con toque old money"
+  priorities    String[] // top 3
+  rules         Json // StyleRule[]: { id, tipo, params, texto, activa }
+  learnedTastes Json? // F3: preferencias aprendidas de swipes (resumen)
+  summary       String? // texto corto para el contexto de la IA
 
-  aiVersion      String?  // versión del prompt que lo generó
-  editedByUser   Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  aiVersion    String? // versión del prompt que lo generó
+  editedByUser Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 // 2.14: foto de una pinta que le gusta (propia o de inspiración). La IA reconoce las prendas
 // del inventario; el resumen de gustos va a StyleProfile.learnedTastes.
 model FavoriteLook {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @db.Uuid
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  photoPath  String    // evaluations/{userId}/{uuid}.webp
-  status     JobStatus @default(PENDING)
-  result     Json?     // FavoriteLookResult saneado
-  outfitId   String?   @db.Uuid
-  outfit     Outfit?   @relation(fields: [outfitId], references: [id], onDelete: SetNull)
-  createdAt  DateTime  @default(now())
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photoPath String // evaluations/{userId}/{uuid}.webp
+  status    JobStatus @default(PENDING)
+  result    Json? // FavoriteLookResult saneado
+  outfitId  String?   @db.Uuid
+  outfit    Outfit?   @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
 }
 
 // 2.8: última propuesta de perfil de la IA. Se acepta por bloques en StyleProfile (2.9).
 model ProfileGeneration {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @unique @db.Uuid
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  status     JobStatus @default(PENDING)
-  result     Json?     // StyleProfileResult validado
-  error      String?
-  aiVersion  String?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @unique @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    JobStatus @default(PENDING)
+  result    Json? // StyleProfileResult validado
+  error     String?
+  aiVersion String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
 model BodyPhoto {
@@ -214,7 +216,7 @@ model BodyPhoto {
   userId      String        @db.Uuid
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   type        BodyPhotoType
-  storagePath String        // body-photos/{userId}/{uuid}.webp (nunca URL pública)
+  storagePath String // body-photos/{userId}/{uuid}.webp (nunca URL pública)
   isPrimary   Boolean       @default(false) // foto base para el probador
   takenAt     DateTime      @default(now())
   createdAt   DateTime      @default(now())
@@ -236,52 +238,52 @@ model GarmentCodeCounter {
 }
 
 model Garment {
-  id              String          @id @default(uuid()) @db.Uuid
-  userId          String          @db.Uuid
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  code            String?         // C14; null mientras está en DRAFT
-  name            String?         // nombre o descripción que pone la persona ("camisa de la boda")
+  code            String? // C14; null mientras está en DRAFT
+  name            String? // nombre o descripción que pone la persona ("camisa de la boda")
   category        GarmentCategory?
-  subcategory     String?         // camisa oxford, jean recto, tenis bajos...
-  primaryColor    String?         // nombre normalizado: "beige", "verde oliva"
+  subcategory     String? // camisa oxford, jean recto, tenis bajos...
+  primaryColor    String? // nombre normalizado: "beige", "verde oliva"
   colorHex        String?
   secondaryColors String[]
-  pattern         String?         // liso, rayas, cuadros...
+  pattern         String? // liso, rayas, cuadros...
   fit             GarmentFit?
-  fabric          String?         // tela aparente
-  formality       Int?            // 1 (muy casual) a 5 (formal)
-  seasons         String[]        // "lluvia", "calor"...
+  fabric          String? // tela aparente
+  formality       Int? // 1 (muy casual) a 5 (formal)
+  seasons         String[] // "lluvia", "calor"...
   usageNotes      String?
-  designDetails   String?         // detalles de diseño que da la IA mirando todas las fotos ("espalda descubierta")
-  aiTags          Json?           // salida completa del etiquetado (auditoría)
-  tagsSource      TagSource       @default(NONE)
-  tagStatus       JobStatus       @default(PENDING)
-  tagHash         String?         // sha256(imagen) + versión de prompt → caché
+  designDetails   String? // detalles de diseño que da la IA mirando todas las fotos ("espalda descubierta")
+  aiTags          Json? // salida completa del etiquetado (auditoría)
+  tagsSource      TagSource        @default(NONE)
+  tagStatus       JobStatus        @default(PENDING)
+  tagHash         String? // sha256(imagen) + versión de prompt → caché
 
-  brand           String?
-  size            String?
-  priceCop        Int?
-  purchasedAt     DateTime?
+  brand       String?
+  size        String?
+  priceCop    Int?
+  purchasedAt DateTime?
 
-  photoPath       String          @unique // original: garments/{userId}/{uuid}.webp (reintentar el alta no duplica)
-  extraPhotoPaths String[]        @default([]) // hasta 3 fotos más (espalda, detalle); cada una con su _t.webp
-  cutoutPath      String?         // PNG sin fondo
-  cutoutStatus    JobStatus       @default(PENDING)
+  photoPath       String    @unique // original: garments/{userId}/{uuid}.webp (reintentar el alta no duplica)
+  extraPhotoPaths String[]  @default([]) // hasta 3 fotos más (espalda, detalle); cada una con su _t.webp
+  cutoutPath      String? // PNG sin fondo
+  cutoutStatus    JobStatus @default(PENDING)
 
-  status          GarmentStatus   @default(DRAFT)
+  status          GarmentStatus @default(DRAFT)
   statusChangedAt DateTime?
   notes           String?
-  marketplaceText String?         // F4: descripción lista para vender
+  marketplaceText String? // F4: descripción lista para vender
 
-  lastWornAt      DateTime?
-  wearCount       Int             @default(0)
+  lastWornAt DateTime?
+  wearCount  Int       @default(0)
 
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  outfitItems     OutfitItem[]
-  wearLogItems    WearLogItem[]
+  outfitItems  OutfitItem[]
+  wearLogItems WearLogItem[]
 
   @@unique([userId, code])
   @@index([userId, category, status])
@@ -292,18 +294,18 @@ model Garment {
 // ─────────────────────────── Outfits ───────────────────────────
 
 model Outfit {
-  id            String        @id @default(uuid()) @db.Uuid
-  userId        String        @db.Uuid
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name          String?
-  occasion      Occasion?
-  weather       String?       // "lluvia", "templado"...
-  origin        OutfitOrigin
-  isFavorite    Boolean       @default(false)
-  explanation   String?       // por qué funciona
-  signature     String        // códigos ordenados "A5+C14+P4+Z4" para deduplicar
-  score         Float?        // F3: ranking del generador
-  createdAt     DateTime      @default(now())
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @db.Uuid
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String?
+  occasion    Occasion?
+  weather     String? // "lluvia", "templado"...
+  origin      OutfitOrigin
+  isFavorite  Boolean      @default(false)
+  explanation String? // por qué funciona
+  signature   String // códigos ordenados "A5+C14+P4+Z4" para deduplicar
+  score       Float? // F3: ranking del generador
+  createdAt   DateTime     @default(now())
 
   items         OutfitItem[]
   tryOnImages   TryOnImage[]
@@ -313,6 +315,7 @@ model Outfit {
   tripDays      TripDay[]
   evaluations   Evaluation[]
   favoriteLooks FavoriteLook[]
+  matchCards    MatchCard[]
 
   @@unique([userId, signature])
   @@index([userId, isFavorite])
@@ -338,8 +341,8 @@ model TryOnImage {
   outfit       Outfit     @relation(fields: [outfitId], references: [id], onDelete: Cascade)
   bodyPhotoId  String?    @db.Uuid
   bodyPhoto    BodyPhoto? @relation(fields: [bodyPhotoId], references: [id], onDelete: SetNull)
-  kind         String     // "collage" | "vton"
-  provider     String?    // "fashn" ...
+  kind         String // "collage" | "vton"
+  provider     String? // "fashn" ...
   status       JobStatus  @default(PENDING)
   storagePath  String?
   errorMessage String?
@@ -359,8 +362,8 @@ model SwipeEvent {
   outfitId  String      @db.Uuid
   outfit    Outfit      @relation(fields: [outfitId], references: [id], onDelete: Cascade)
   action    SwipeAction
-  filters   Json?       // ocasión, clima, "no uso hace rato" activos en ese momento
-  dwellMs   Int?        // tiempo que miró la tarjeta
+  filters   Json? // ocasión, clima, "no uso hace rato" activos en ese momento
+  dwellMs   Int? // tiempo que miró la tarjeta
   createdAt DateTime    @default(now())
 
   @@index([userId, createdAt])
@@ -370,18 +373,18 @@ model SwipeEvent {
 // ─────────────────────────── Uso y rotación (F4) ───────────────────────────
 
 model WearLog {
-  id         String        @id @default(uuid()) @db.Uuid
-  userId     String        @db.Uuid
-  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  outfitId   String?       @db.Uuid
-  outfit     Outfit?       @relation(fields: [outfitId], references: [id], onDelete: SetNull)
-  wornOn     DateTime      @db.Date
-  photoPath  String?
-  occasion   Occasion?
-  note       String?
-  createdAt  DateTime      @default(now())
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfitId  String?   @db.Uuid
+  outfit    Outfit?   @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  wornOn    DateTime  @db.Date
+  photoPath String?
+  occasion  Occasion?
+  note      String?
+  createdAt DateTime  @default(now())
 
-  items      WearLogItem[]
+  items WearLogItem[]
 
   @@index([userId, wornOn])
 }
@@ -404,7 +407,7 @@ model Alert {
   type       AlertType
   status     AlertStatus @default(OPEN)
   snoozedTo  DateTime?
-  resolution String?     // probar | arreglar | vender | regalar
+  resolution String? // probar | arreglar | vender | regalar
   createdAt  DateTime    @default(now())
 
   // Una sola alerta OPEN por prenda y tipo: índice único parcial creado en la
@@ -416,19 +419,19 @@ model Alert {
 // ─────────────────────────── Evaluaciones (F2+) ───────────────────────────
 
 model Evaluation {
-  id          String         @id @default(uuid()) @db.Uuid
-  userId      String         @db.Uuid
-  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type        EvaluationType
-  photoPaths  String[]
-  input       Json?          // ocasión, códigos indicados, URL de producto, precio...
-  result      Json?          // JSON validado con el esquema de la tarea
-  status      JobStatus      @default(PENDING)
-  verdict     String?        // copia del veredicto para filtrar/listar rápido
-  outfitId    String?        @db.Uuid
-  outfit      Outfit?        @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @db.Uuid
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          EvaluationType
+  photoPaths    String[]
+  input         Json? // ocasión, códigos indicados, URL de producto, precio...
+  result        Json? // JSON validado con el esquema de la tarea
+  status        JobStatus      @default(PENDING)
+  verdict       String? // copia del veredicto para filtrar/listar rápido
+  outfitId      String?        @db.Uuid
+  outfit        Outfit?        @relation(fields: [outfitId], references: [id], onDelete: SetNull)
   promptVersion String?
-  createdAt   DateTime       @default(now())
+  createdAt     DateTime       @default(now())
 
   @@index([userId, type, createdAt])
 }
@@ -436,22 +439,22 @@ model Evaluation {
 // ─────────────────────────── Compras (F5) ───────────────────────────
 
 model ShoppingItem {
-  id             String         @id @default(uuid()) @db.Uuid
-  userId         String         @db.Uuid
-  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  description    String         // "pantalón de pinzas gris medio, corte recto"
-  category       GarmentCategory
-  priority       Int            // 1 = mayor impacto
-  impactScore    Float?         // combinaciones nuevas que abre
-  combinesWith   String[]       // códigos del inventario
-  priceMinCop    Int?
-  priceMaxCop    Int?
-  stores         String[]
-  plannedMonth   DateTime?      @db.Date // primer día del mes
-  status         ShoppingStatus @default(SUGGESTED)
-  reason         String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id           String          @id @default(uuid()) @db.Uuid
+  userId       String          @db.Uuid
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  description  String // "pantalón de pinzas gris medio, corte recto"
+  category     GarmentCategory
+  priority     Int // 1 = mayor impacto
+  impactScore  Float? // combinaciones nuevas que abre
+  combinesWith String[] // códigos del inventario
+  priceMinCop  Int?
+  priceMaxCop  Int?
+  stores       String[]
+  plannedMonth DateTime?       @db.Date // primer día del mes
+  status       ShoppingStatus  @default(SUGGESTED)
+  reason       String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   @@index([userId, status, priority])
 }
@@ -459,27 +462,74 @@ model ShoppingItem {
 // ─────────────────────────── Plan semanal (F3) ───────────────────────────
 
 model WeeklyPlan {
-  id        String          @id @default(uuid()) @db.Uuid
-  userId    String          @db.Uuid
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  weekStart DateTime        @db.Date
-  createdAt DateTime        @default(now())
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart  DateTime  @db.Date
+  planStatus JobStatus @default(PENDING)
+  planError  String?
+  planNote   String? // F3: la lógica de la semana en 1-2 frases (IA)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
 
-  days      WeeklyPlanDay[]
+  days WeeklyPlanDay[]
 
   @@unique([userId, weekStart])
 }
 
 model WeeklyPlanDay {
-  id        String     @id @default(uuid()) @db.Uuid
-  planId    String     @db.Uuid
-  plan      WeeklyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  date      DateTime   @db.Date
-  occasion  Occasion?
-  outfitId  String?    @db.Uuid
-  outfit    Outfit?    @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  id       String     @id @default(uuid()) @db.Uuid
+  planId   String     @db.Uuid
+  plan     WeeklyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  date     DateTime   @db.Date
+  occasion Occasion?
+  outfitId String?    @db.Uuid
+  outfit   Outfit?    @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  why      String? // por qué funciona, una frase
 
   @@unique([planId, date])
+  @@index([outfitId])
+}
+
+// ─────────────────────────── Probador (F3) ───────────────────────────
+
+// Una tarjeta de la pila del probador: una pinta ya decidida (texto), para unos filtros.
+// Se vota una vez (LIKE/DISLIKE); deshacer la deja otra vez sin votar.
+model MatchCard {
+  id           String       @id @default(uuid()) @db.Uuid
+  userId       String       @db.Uuid
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfitId     String       @db.Uuid
+  outfit       Outfit       @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  filterKey    String // filterKey() de @pv/shared
+  position     Int // orden dentro de la pila
+  name         String? // "Camel sobre blanco"
+  explanation  String? // por qué funciona
+  protagonist  String? // código de la prenda protagonista
+  swapNote     String? // si la IA cambió una prenda del candidato, el motivo
+  source       String // "ai" | "rules" (sin IA: tope diario o falla)
+  action       SwipeAction?
+  swipedAt     DateTime?
+  madeFavorite Boolean      @default(false) // el like la marcó favorita (deshacer lo revierte)
+  swipeEventId String?      @db.Uuid
+  createdAt    DateTime     @default(now())
+
+  @@index([userId, filterKey, swipedAt])
+  @@index([outfitId])
+}
+
+// Estado de la generación de una pila (por filtros): la web muestra cargando / agotada / error.
+model MatchDeck {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  filterKey String
+  status    JobStatus @default(PENDING)
+  exhausted Boolean   @default(false) // el generador no encontró más combinaciones nuevas
+  error     String?
+  updatedAt DateTime  @default(now()) @updatedAt
+
+  @@unique([userId, filterKey])
 }
 
 // ─────────────────────────── IA: caché y costos ───────────────────────────
@@ -495,7 +545,7 @@ model AiCallLog {
   id               String   @id @default(uuid()) @db.Uuid
   userId           String?  @db.Uuid
   user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  task             String   // tag_garment | style_profile | evaluate_outfit | ...
+  task             String // tag_garment | style_profile | evaluate_outfit | ...
   model            String
   promptVersion    String
   inputTokens      Int
@@ -520,7 +570,7 @@ model Job {
   id          String    @id @default(uuid()) @db.Uuid
   userId      String?   @db.Uuid
   user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type        String    // garment.tag | garment.removeBg | ...
+  type        String // garment.tag | garment.removeBg | ...
   key         String    @unique // deduplica: "garment.tag:<garmentId>"
   payload     Json
   status      JobStatus @default(PENDING)
@@ -546,32 +596,32 @@ model Trip {
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   destination      String
   startDate        DateTime  @db.Date
-  climate          String    // CALOR | TEMPLADO | FRIO (TRIP_CLIMATES)
+  climate          String // CALOR | TEMPLADO | FRIO (TRIP_CLIMATES)
   rain             Boolean   @default(false)
   notes            String?
   planStatus       JobStatus @default(PENDING)
   planError        String?
-  planNote         String?   // resumen de la maleta que escribe la IA
+  planNote         String? // resumen de la maleta que escribe la IA
   gaps             String[]  @default([]) // lo que faltó en el clóset para cubrir el viaje
   packedGarmentIds String[]  @default([]) // checklist "lo empaqué"
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  days             TripDay[]
+  days TripDay[]
 
   @@index([userId, createdAt])
 }
 
 model TripDay {
-  id        String   @id @default(uuid()) @db.Uuid
-  tripId    String   @db.Uuid
-  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  dayIndex  Int      // 1..n
-  date      DateTime @db.Date
-  occasion  String   // TRIP_OCCASIONS
-  outfitId  String?  @db.Uuid
-  outfit    Outfit?  @relation(fields: [outfitId], references: [id], onDelete: SetNull)
-  why       String?  // por qué funciona, una frase
+  id       String   @id @default(uuid()) @db.Uuid
+  tripId   String   @db.Uuid
+  trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  dayIndex Int // 1..n
+  date     DateTime @db.Date
+  occasion String // TRIP_OCCASIONS
+  outfitId String?  @db.Uuid
+  outfit   Outfit?  @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  why      String? // por qué funciona, una frase
 
   @@unique([tripId, dayIndex])
   @@index([outfitId])

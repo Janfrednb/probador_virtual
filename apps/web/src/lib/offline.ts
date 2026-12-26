@@ -32,7 +32,7 @@ const persister = createAsyncStoragePersister({
  * Qué se guarda: datos del usuario, inventario y perfil. Las fotos de cuerpo NO (privacidad y URLs de 10 min).
  * `buster` es el id del usuario: si entra otra cuenta en el mismo equipo, lo guardado se descarta.
  */
-const PERSISTED = new Set(["me", "garments", "garment", "style-profile"]);
+const PERSISTED = new Set(["me", "garments", "garment", "style-profile", "matches"]);
 export function persistOptions(userId: string): Omit<PersistQueryClientOptions, "queryClient"> {
   writable = true;
   return {

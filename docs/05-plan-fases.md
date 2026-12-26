@@ -65,6 +65,14 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 - Plan semanal sin repetir prendas visibles en días seguidos.
 - **Terminado cuando:** 20 swipes seguidos sin esperas visibles; después de 50 swipes, la tasa de like sube frente a los primeros 20.
 
+**Hecho (2026-12-27):**
+- *Generador híbrido* (`apps/api/src/modules/matches/`): `candidates.ts` combina prendas ACTIVE (arriba+abajo o vestido, zapatos, capa opcional), poda por ocasión (formalidad), clima, lluvia, "no uso hace rato" (≥ 30 días o nunca) y reglas del perfil revisables en código (un tono por familia, materiales, color cerca de la cara); puntúa armonía + afinidades y da variedad. La IA (`matches@1`) elige 10 de los 30 mejores, les pone nombre y explica; el backend valida (códigos, máx. 1 cambio, completa, sin firmas vistas). Sin IA (tope o falla) la tanda sale igual con el orden del código.
+- *Pila*: `MatchCard` por filtros (`filterKey`) y `MatchDeck` con el estado; se repone sola al quedar ≤ 7. Votar responde al instante (`SwipeEvent`; ♥ = `Outfit.isFavorite`), deshacer hasta 1 h; los votos sin conexión se guardan en el equipo y se envían al volver la red.
+- *Aprendizaje*: afinidades por prenda, color y par (dislike pesa sobre todo en el par; vida media 45 días) → `StyleProfile.learnedTastes.swipes` cada 20 votos, que entra al PERFIL de la IA. `GET /v1/matches/stats` da la tasa de like de los primeros 20 frente a los últimos 20 (se ve en Mi estilo).
+- *Web*: `/probador` (collage foto 60 % + prendas 40 %, arrastre con Framer Motion, botones, teclado, detalle, deshacer 5 s), `/probador/likes`, `/week`.
+- *Plan semanal* (`modules/week/`, `plan-week@1`): una pinta por día según la ocasión, sin repetir arriba/vestido/capa en días seguidos ni pintas iguales; cambiar un día respeta a sus vecinos; sin IA lo arma el código.
+- Pruebas: `smoke:matches`, `smoke:week` (IA real, clóset inventado), `e2e:probador` (Chrome). Pendiente: medir con uso real los criterios (20 swipes sin espera, like-rate a los 50).
+
 ## Fase 4 · Uso y rotación — preliminar
 
 - Check-in diario (con o sin foto), `lastWornAt`, `wearCount`, costo por uso.

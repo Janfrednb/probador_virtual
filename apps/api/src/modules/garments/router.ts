@@ -14,6 +14,7 @@ import {
 } from "./service.ts";
 import { removeCutout, setCutout } from "./cutout.ts";
 import { deleteGarments } from "./delete.ts";
+import { addPhoto, removePhoto, setMainPhoto } from "./photos.ts";
 
 export function createGarmentsRouter(storage: StorageClient): Router {
   const router = Router();
@@ -55,6 +56,21 @@ export function createGarmentsRouter(storage: StorageClient): Router {
    */
   router.post("/delete", async (req, res) => {
     res.json(await deleteGarments(prisma, storage, currentUser(req).id, req.body));
+  });
+
+  /** POST /v1/garments/:id/photos { photoPath } → detalle (agrega espalda/detalle, máx. 4) */
+  router.post("/:id/photos", async (req, res) => {
+    res.json(await addPhoto(prisma, storage, currentUser(req).id, req.params.id, req.body));
+  });
+
+  /** POST /v1/garments/:id/photos/remove { photoPath } → detalle */
+  router.post("/:id/photos/remove", async (req, res) => {
+    res.json(await removePhoto(prisma, storage, currentUser(req).id, req.params.id, req.body));
+  });
+
+  /** POST /v1/garments/:id/photos/main { photoPath } → detalle (esa pasa a ser la principal) */
+  router.post("/:id/photos/main", async (req, res) => {
+    res.json(await setMainPhoto(prisma, storage, currentUser(req).id, req.params.id, req.body));
   });
 
   /** POST /v1/garments/:id/cutout { cutoutPath } | { failed: true } → detalle (2.6) */

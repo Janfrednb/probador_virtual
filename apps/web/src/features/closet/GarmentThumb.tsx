@@ -28,6 +28,11 @@ export function GarmentThumb({
             className="h-full w-full object-cover"
           />
         )}
+        {g.extraPhotoPaths?.length > 0 && (
+          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-carbon/70 px-1.5 py-0.5 text-[10px] text-hueso">
+            {1 + g.extraPhotoPaths.length} fotos
+          </span>
+        )}
         {select && (
           <span
             aria-hidden

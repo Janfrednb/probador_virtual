@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import {
   GARMENT_CATEGORIES,
+  MAX_GARMENT_PHOTOS,
   MAX_UPLOADS_PER_REQUEST,
   ARCHIVED_STATUSES,
   GARMENT_FITS,
@@ -27,6 +28,11 @@ export const CreateGarmentsSchema = z.object({
         category: z.enum(GARMENT_CATEGORIES),
         /** Opcional: importar un código que ya usas (C14). Si no, se asigna el siguiente. */
         code: z.string().trim().max(10).optional(),
+        /** Fotos extra de la misma prenda (espalda, detalle): hasta MAX_GARMENT_PHOTOS − 1. */
+        extraPhotoPaths: z
+          .array(z.string().max(200))
+          .max(MAX_GARMENT_PHOTOS - 1)
+          .optional(),
         /** Nombre o descripción opcional que pone la persona al subirla. */
         name: z
           .string()
@@ -47,6 +53,7 @@ export const GARMENT_LIST_SELECT = {
   category: true,
   status: true,
   photoPath: true,
+  extraPhotoPaths: true,
   cutoutPath: true,
   cutoutStatus: true,
   tagStatus: true,
@@ -97,6 +104,12 @@ export async function createGarments(
       }
       if (seen.has(item.photoPath)) return fail("duplicate_in_batch", "Foto repetida en el lote");
       seen.add(item.photoPath);
+      for (const p of item.extraPhotoPaths ?? []) {
+        if (!isOwnedStoragePath(p, userId, "garments") || parseStoragePath(p)?.isThumb)
+          return fail("invalid_path", "La foto no pertenece a tu cuenta");
+        if (seen.has(p)) return fail("duplicate_in_batch", "Foto repetida en el lote");
+        seen.add(p);
+      }
       if (item.code) {
         const parsed = parseCode(item.code);
         if (!parsed) return fail("invalid_code", `"${item.code}" no es un código válido`);
@@ -125,7 +138,11 @@ export async function createGarments(
     items.map(async (item, i) =>
       precheck[i] || existing.has(item.photoPath)
         ? true
-        : storage.objectExists(item.photoPath).catch(() => false),
+        : Promise.all(
+            [item.photoPath, ...(item.extraPhotoPaths ?? [])].map((p) =>
+              storage.objectExists(p).catch(() => false),
+            ),
+          ).then((all) => all.every(Boolean)),
     ),
   );
 
@@ -241,7 +258,13 @@ export async function enqueuePendingTags(db: PrismaClient, userId: string): Prom
 async function createOne(
   db: PrismaClient,
   userId: string,
-  item: { photoPath: string; category: GarmentCategory; code?: string; name?: string },
+  item: {
+    photoPath: string;
+    category: GarmentCategory;
+    code?: string;
+    name?: string;
+    extraPhotoPaths?: string[];
+  },
 ): Promise<CreateResult> {
   try {
     const garment = await db.$transaction(
@@ -256,6 +279,7 @@ async function createOne(
             category: item.category,
             photoPath: item.photoPath,
             name: item.name ?? null,
+            extraPhotoPaths: item.extraPhotoPaths ?? [],
             status: code ? "ACTIVE" : "DRAFT",
             statusChangedAt: code ? new Date() : null,
           },
@@ -350,7 +374,24 @@ export async function getGarment(
   const g = await db.garment.findFirst({ where: { id, userId }, omit: DETAIL_OMIT });
   if (!g) throw notFound("Prenda no encontrada");
   const [withUrl] = await withUrls(storage, [g], { full: true });
-  return withUrl!;
+  const { extraPhotoPaths, ...rest } = withUrl!;
+  // Fotos extra (espalda, detalle) con su miniatura; si falta la miniatura, la foto.
+  const urls =
+    extraPhotoPaths.length > 0
+      ? await storage.createSignedReadUrls(
+          extraPhotoPaths.flatMap((p) => [p, thumbPathFor(p)]),
+          3600,
+        )
+      : new Map<string, string>();
+  return {
+    ...rest,
+    extraPhotoPaths,
+    extraPhotos: extraPhotoPaths.map((path) => ({
+      path,
+      url: urls.get(path) ?? null,
+      thumbUrl: urls.get(thumbPathFor(path)) ?? urls.get(path) ?? null,
+    })),
+  };
 }
 
 const optText = (max: number) =>

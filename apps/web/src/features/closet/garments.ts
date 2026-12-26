@@ -8,6 +8,7 @@ import {
 
 type SettableStatus = (typeof SETTABLE_STATUSES)[number];
 import { api } from "../../lib/api.ts";
+import { uploadPhotos } from "../../lib/uploads.ts";
 
 export interface Garment {
   id: string;
@@ -27,6 +28,8 @@ export interface Garment {
   photoUrl: string | null;
   thumbUrl: string | null;
   cutoutUrl: string | null;
+  /** Fotos extra (espalda, detalle); la principal es photoUrl/thumbUrl. */
+  extraPhotoPaths: string[];
   /** Recorte sin fondo (2.6): PENDING sin intentar, READY hecho, ERROR falló o se quitó. */
   cutoutStatus: TagStatus;
 }
@@ -40,6 +43,9 @@ export interface GarmentDetail extends Garment {
   formality: number | null;
   seasons: string[];
   usageNotes: string | null;
+  /** Detalles de diseño que vio la IA en todas las fotos ("espalda descubierta"). */
+  designDetails: string | null;
+  extraPhotos: { path: string; url: string | null; thumbUrl: string | null }[];
   priceCop: number | null;
   purchasedAt: string | null;
   notes: string | null;
@@ -188,9 +194,16 @@ export function useGarment(id: string) {
             formality: null,
             seasons: [],
             usageNotes: null,
+            designDetails: null,
+            extraPhotos: [],
           }
         : undefined;
     },
+    // Mientras la IA (re)etiqueta, el detalle se refresca solo.
+    refetchInterval: (q) =>
+      q.state.data?.tagStatus === "PENDING" || q.state.data?.tagStatus === "PROCESSING"
+        ? 4000
+        : false,
   });
 }
 
@@ -204,6 +217,48 @@ export function useUpdateGarment(id: string) {
       queryClient.setQueryData<Garment[]>(GARMENTS_KEY, (list) =>
         list?.map((x) => (x.id === id ? { ...x, ...g } : x)),
       );
+    },
+  });
+}
+
+type PhotoAction = { action: "add"; file: File } | { action: "remove" | "main"; photoPath: string };
+
+/** Agregar (sube la foto), quitar o volver principal una foto de la prenda. */
+export function useGarmentPhotos(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: PhotoAction) => {
+      let photoPath: string;
+      if (a.action === "add") {
+        const [up] = await uploadPhotos("garments", [a.file], { thumbnails: true });
+        if (!up?.ok) throw new Error("No se pudo subir la foto. Revisa tu conexión.");
+        photoPath = up.storagePath;
+      } else photoPath = a.photoPath;
+      const path = a.action === "add" ? "photos" : `photos/${a.action}`;
+      return api<GarmentDetail>(`/v1/garments/${id}/${path}`, {
+        method: "POST",
+        body: JSON.stringify({ photoPath }),
+      });
+    },
+    onSuccess: (g) => {
+      queryClient.setQueryData(detailKey(id), g);
+      queryClient.setQueryData<Garment[]>(GARMENTS_KEY, (list) =>
+        list?.map((x) =>
+          x.id === id
+            ? {
+                ...x,
+                thumbUrl: g.thumbUrl ?? x.thumbUrl,
+                extraPhotoPaths: g.extraPhotoPaths,
+                tagStatus: g.tagStatus,
+                cutoutUrl: g.cutoutUrl,
+                cutoutStatus: g.cutoutStatus,
+              }
+            : x,
+        ),
+      );
+      // La IA vuelve a etiquetar con las fotos nuevas: el listado se refresca mientras tanto.
+      watchTagging();
+      void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
     },
   });
 }
@@ -244,7 +299,13 @@ export function searchByName<T extends { name: string | null }>(
 }
 
 export function createGarments(
-  items: { photoPath: string; category: GarmentCategory; code?: string; name?: string }[],
+  items: {
+    photoPath: string;
+    category: GarmentCategory;
+    code?: string;
+    name?: string;
+    extraPhotoPaths?: string[];
+  }[],
 ) {
   watchTagging(); // las prendas nuevas entran a la cola de etiquetado
   return api<{ results: CreateGarmentResult[] }>("/v1/garments", {

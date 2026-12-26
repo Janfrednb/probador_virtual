@@ -14,6 +14,7 @@ const tags: TagResult = {
   formalidad: 4,
   temporada: ["Templado"],
   notas_uso: "Oficina y reuniones.",
+  detalles: "",
   marca_visible: "Zara",
   talla_visible: null,
   confianza: { categoria: 0.95, fit: 0.6, tela: 0.5 },
@@ -70,6 +71,16 @@ test("tagHash: misma foto → mismo hash; incluye la versión del prompt", () =>
   assert.equal(a, tagHashOf(new Uint8Array([1, 2, 3])));
   assert.notEqual(a, tagHashOf(new Uint8Array([1, 2, 4])));
   assert.match(a, /^[0-9a-f]{64}:tag-garment@\d+$/);
+});
+
+test("tagHash con varias fotos: cambia si se agrega, quita o reordena una", () => {
+  const f = new Uint8Array([1]);
+  const b = new Uint8Array([2]);
+  const both = tagHashOf([f, b]);
+  assert.equal(both, tagHashOf([f, b]));
+  assert.notEqual(both, tagHashOf([b, f]));
+  assert.notEqual(both, tagHashOf([f]));
+  assert.equal(tagHashOf([f]), tagHashOf(f));
 });
 
 test("2.5: se pregunta si la IA difiere, duda o no ve una prenda", async () => {

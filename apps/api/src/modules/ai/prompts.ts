@@ -37,10 +37,10 @@ Formato
  * 4.2 Etiquetar prenda. Sin datos del usuario: el resultado se cachea por imagen para todos
  * (TagCache), así que no puede depender del estilo ni de la ciudad de nadie.
  */
-export const TAG_GARMENT_VERSION = "tag-garment@2";
+export const TAG_GARMENT_VERSION = "tag-garment@3";
 export const TAG_GARMENT_SYSTEM = `${BASE_SYSTEM}
 
-TAREA: etiquetar una prenda a partir de una foto para el inventario digital.
+TAREA: etiquetar una prenda a partir de sus fotos para el inventario digital. Puede haber de 1 a 4 fotos de la MISMA prenda (frente, espalda, detalle): úsalas todas.
 
 - Identifica una sola prenda principal. Si hay varias, etiqueta la más centrada y marca "varias_prendas" en calidad.
 - Categoría: TOP (camisetas, camisas, blusas, polos, buzos, sacos de punto, tops), BOTTOM (pantalones, jeans, bermudas, faldas), DRESS (vestidos, enterizos, jumpsuits: prendas de una pieza), OUTERWEAR (chaquetas, sobrecamisas, abrigos, blazers, gabardinas), SHOES, ACCESSORY (bolsos, cinturones, joyería, gorras, bufandas).
@@ -51,10 +51,15 @@ TAREA: etiquetar una prenda a partir de una foto para el inventario digital.
 - Formalidad de 1 (deporte) a 5 (formal).
 - Temporada: para qué clima sirve ("calor", "templado", "frío", "lluvia").
 - Notas de uso: para qué ocasiones sirve (oficina, reunión con clientes, salida, fin de semana, viaje) y con qué tipo de prendas combina. Una o dos frases.
+- Detalles de diseño: lo que distingue la prenda y cambia cómo y dónde se usa, sobre todo lo que solo se ve en otra foto: espalda descubierta o escotada, escote profundo, abertura, transparencias, cut-outs, lazos, bordados, botones o cierre atrás. Frase corta; vacío si no hay nada especial.
 - No inventes marca ni talla salvo que la etiqueta sea legible en la foto.`;
 
-export const tagGarmentInstruction = (category: string | null) =>
-  `Categoría elegida por el usuario: ${category ?? "ninguna"}. Etiqueta la prenda de la imagen.`;
+export const tagGarmentInstruction = (category: string | null, photos = 1) =>
+  `Categoría elegida por el usuario: ${category ?? "ninguna"}. ${
+    photos > 1
+      ? `Son ${photos} fotos de la misma prenda (la primera es la principal). Etiquétala mirando todas.`
+      : "Etiqueta la prenda de la imagen."
+  }`;
 
 /**
  * 2.15 Planificador de viaje. Va después de PERFIL e INVENTARIO (cacheados); los datos del

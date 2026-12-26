@@ -81,7 +81,7 @@ test("inventario: solo activas con código; la fecha va solo como día", () => {
   ]);
   assert.match(
     text,
-    /^C1 \| camisa oxford \| beige \| liso \| boxy \| algodón \| 3 \| lluvia \| 12 \| 2026-11-30$/m,
+    /^C1 \| camisa oxford \| beige \| liso \| boxy \| algodón \| 3 \| lluvia \| 12 \| 2026-11-30 \| -$/m,
   );
   assert.doesNotMatch(text, /C2 \|/);
 });
@@ -91,6 +91,16 @@ test("inventario: texto de usuario sin saltos de línea ni separadores; vacíos 
     garment({ subcategory: "blusa |\nseda", fabric: null, lastWornAt: null, seasons: [] }),
   ]);
   assert.match(text, /C1 \| blusa seda \| beige \| liso \| boxy \| - \| 3 \| - \| 12 \| nunca/);
+});
+
+test("inventario: el nombre va con el tipo y los detalles de diseño al final", () => {
+  const text = inventoryText([
+    garment({ name: "la de la boda", designDetails: "espalda descubierta | escote en V" }),
+  ]);
+  assert.match(
+    text,
+    /^C1 \| camisa oxford «la de la boda» \| .* \| espalda descubierta escote en V$/m,
+  );
 });
 
 test("perfil: claves ordenadas, reglas apagadas fuera, sin depender del locale", () => {

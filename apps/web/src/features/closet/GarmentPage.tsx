@@ -22,6 +22,7 @@ import {
 } from "./garments.ts";
 import { ReviewCard } from "./ReviewPage.tsx";
 import { CutoutControls } from "../cutout/CutoutControls.tsx";
+import { PhotoStrip } from "./PhotoStrip.tsx";
 
 const cop = new Intl.NumberFormat("es-CO", {
   style: "currency",
@@ -37,6 +38,8 @@ export function GarmentPage() {
   const toConfirm = review.data?.find((x) => x.id === id);
   const [editing, setEditing] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  // 0 = foto principal; 1.. = fotos extra (espalda, detalle).
+  const [viewing, setViewing] = useState(0);
   const g = garment.data;
 
   return (
@@ -49,7 +52,15 @@ export function GarmentPage() {
           ← Volver
         </button>
         <div className="aspect-[3/4]">
-          {g?.cutoutUrl && !showOriginal ? (
+          {viewing > 0 && g?.extraPhotos?.[viewing - 1] ? (
+            <img
+              key={viewing}
+              crossOrigin="anonymous"
+              src={g.extraPhotos[viewing - 1]!.url ?? g.extraPhotos[viewing - 1]!.thumbUrl ?? ""}
+              alt={`${g.code ?? ""} foto ${viewing + 1}`}
+              className="h-full w-full object-cover"
+            />
+          ) : g?.cutoutUrl && !showOriginal ? (
             <img
               crossOrigin="anonymous"
               src={g.cutoutUrl}
@@ -67,7 +78,7 @@ export function GarmentPage() {
             )
           )}
         </div>
-        {g?.cutoutUrl && (
+        {g?.cutoutUrl && viewing === 0 && (
           <button
             onClick={() => setShowOriginal((v) => !v)}
             className="absolute right-4 bottom-4 rounded-full bg-hueso/85 px-3 py-1.5 text-xs"
@@ -76,6 +87,10 @@ export function GarmentPage() {
           </button>
         )}
       </div>
+
+      {g && !garment.isPlaceholderData && (
+        <PhotoStrip g={g} viewing={viewing} onView={setViewing} />
+      )}
 
       <div className="px-5">
         {garment.isError ? (
@@ -135,6 +150,7 @@ export function GarmentPage() {
                   <Row label="Color" value={g.primaryColor} swatch={g.colorHex} />
                   <Row label="Fit" value={g.fit ? FIT_LABELS[g.fit] : null} />
                   <Row label="Estampado" value={g.pattern} />
+                  <Row label="Detalles" value={g.designDetails} />
                   <Row label="Tela" value={g.fabric} />
                   <Row label="Formalidad" value={g.formality ? `${g.formality} de 5` : null} />
                   <Row

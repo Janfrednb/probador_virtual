@@ -30,7 +30,7 @@ export async function deleteGarments(
   const result = await db.$transaction(async (tx) => {
     const garments = await tx.garment.findMany({
       where: { userId, id: { in: ids } },
-      select: { id: true, code: true, photoPath: true, cutoutPath: true },
+      select: { id: true, code: true, photoPath: true, extraPhotoPaths: true, cutoutPath: true },
     });
     if (garments.length === 0) return { garments, outfits: 0 };
     const mine = garments.map((g) => g.id);
@@ -73,8 +73,7 @@ export async function deleteGarments(
   });
 
   const paths = result.garments.flatMap((g) => [
-    g.photoPath,
-    thumbPathFor(g.photoPath),
+    ...[g.photoPath, ...g.extraPhotoPaths].flatMap((p) => [p, thumbPathFor(p)]),
     ...(g.cutoutPath ? [g.cutoutPath] : []),
   ]);
   if (paths.length > 0)

@@ -56,6 +56,8 @@ export const TagResultSchema = z.object({
   formalidad: z.number().int().min(1).max(5),
   temporada: z.array(short).max(4),
   notas_uso: z.string().trim().max(300),
+  /** Lo que solo se ve en otras fotos o define el uso: "espalda descubierta". Vacío si nada. */
+  detalles: z.string().trim().max(200),
   marca_visible: z.string().trim().max(60).nullable(),
   talla_visible: z.string().trim().max(20).nullable(),
   confianza: z.object({
@@ -66,8 +68,13 @@ export const TagResultSchema = z.object({
 });
 export type TagResult = z.infer<typeof TagResultSchema>;
 
-export function tagHashOf(bytes: Uint8Array): string {
-  return `${createHash("sha256").update(bytes).digest("hex")}:${TAG_GARMENT_VERSION}`;
+/** Huella de las fotos (en orden) + versión del prompt: la misma prenda no se etiqueta dos veces. */
+export function tagHashOf(photos: Uint8Array | Uint8Array[]): string {
+  const h = createHash("sha256");
+  for (const b of Array.isArray(photos) ? photos : [photos]) {
+    h.update(createHash("sha256").update(b).digest());
+  }
+  return `${h.digest("hex")}:${TAG_GARMENT_VERSION}`;
 }
 
 type TaggableGarment = Pick<
@@ -99,6 +106,7 @@ export function tagUpdate(
     formality: t.formalidad,
     seasons: t.temporada.map((x) => x.toLowerCase()),
     usageNotes: t.notas_uso || null,
+    designDetails: t.detalles || null,
     brand: g.brand ?? t.marca_visible,
     size: g.size ?? t.talla_visible,
     aiTags: t,
@@ -142,8 +150,9 @@ async function applyTags(deps: TagDeps, garmentId: string): Promise<"ai" | "cach
   if (!g || g.status === "SOLD" || g.status === "GIVEN") return "skipped";
 
   await deps.db.garment.update({ where: { id: g.id }, data: { tagStatus: "PROCESSING" } });
-  const bytes = await deps.storage.download(g.photoPath);
-  const tagHash = tagHashOf(bytes);
+  const paths = [g.photoPath, ...g.extraPhotoPaths];
+  const photos = await Promise.all(paths.map((p) => deps.storage.download(p)));
+  const tagHash = tagHashOf(photos.length === 1 ? photos[0]! : photos);
   if (g.tagStatus === "READY" && g.tagHash === tagHash) {
     await deps.db.garment.update({ where: { id: g.id }, data: { tagStatus: "READY" } });
     return "skipped";
@@ -166,10 +175,11 @@ async function applyTags(deps: TagDeps, garmentId: string): Promise<"ai" | "cach
       promptVersion: TAG_GARMENT_VERSION,
       userId: g.userId,
       system: TAG_GARMENT_SYSTEM,
-      images: [
-        { mediaType: mediaTypeOf(g.photoPath), base64: Buffer.from(bytes).toString("base64") },
-      ],
-      instruction: tagGarmentInstruction(g.category),
+      images: photos.map((b, i) => ({
+        mediaType: mediaTypeOf(paths[i]!),
+        base64: Buffer.from(b).toString("base64"),
+      })),
+      instruction: tagGarmentInstruction(g.category, photos.length),
       schema: TagResultSchema,
       effort: "low",
       maxTokens: 2000,

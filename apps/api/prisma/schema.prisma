@@ -253,6 +253,7 @@ model Garment {
   formality       Int?            // 1 (muy casual) a 5 (formal)
   seasons         String[]        // "lluvia", "calor"...
   usageNotes      String?
+  designDetails   String?         // detalles de diseño que da la IA mirando todas las fotos ("espalda descubierta")
   aiTags          Json?           // salida completa del etiquetado (auditoría)
   tagsSource      TagSource       @default(NONE)
   tagStatus       JobStatus       @default(PENDING)
@@ -264,6 +265,7 @@ model Garment {
   purchasedAt     DateTime?
 
   photoPath       String          @unique // original: garments/{userId}/{uuid}.webp (reintentar el alta no duplica)
+  extraPhotoPaths String[]        @default([]) // hasta 3 fotos más (espalda, detalle); cada una con su _t.webp
   cutoutPath      String?         // PNG sin fondo
   cutoutStatus    JobStatus       @default(PENDING)
 

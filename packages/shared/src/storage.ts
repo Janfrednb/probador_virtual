@@ -20,6 +20,9 @@ export type UploadContentType = keyof typeof UPLOAD_CONTENT_TYPES;
 /** Máximo de URLs por petición: un lote de prendas es de hasta 20. */
 export const MAX_UPLOADS_PER_REQUEST = 20;
 
+/** Fotos por prenda: la principal + hasta 3 más (espalda, detalle). */
+export const MAX_GARMENT_PHOTOS = 4;
+
 export interface StoragePath {
   bucket: StorageBucket;
   userId: string;

@@ -39,7 +39,7 @@ export type ProfileInput = Pick<
   > | null;
 };
 
-export type InventoryInput = { name?: string | null } & Pick<
+export type InventoryInput = { name?: string | null; designDetails?: string | null } & Pick<
   Garment,
   | "code"
   | "status"
@@ -96,7 +96,7 @@ export function profileText(p: ProfileInput): string {
 const INVENTORY_HEADER = [
   "INVENTARIO (solo prendas activas; cita únicamente estos códigos)",
   "Prefijos: C camisetas y camisas, P pantalones y faldas, V vestidos y enterizos, Ch chaquetas, Z zapatos, A accesorios.",
-  "código | tipo | color | estampado | fit | tela | formalidad 1-5 | temporada | veces usada | último uso",
+  "código | tipo | color | estampado | fit | tela | formalidad 1-5 | temporada | veces usada | último uso | detalles",
 ];
 
 export function inventoryText(garments: InventoryInput[]): string {
@@ -123,6 +123,7 @@ function inventoryLine(g: InventoryInput & { code: string }): string {
     list(g.seasons),
     g.wearCount.toString(),
     g.lastWornAt ? g.lastWornAt.toISOString().slice(0, 10) : "nunca",
+    clean(g.designDetails),
   ]
     .map((v) => v || "-")
     .join(" | ");

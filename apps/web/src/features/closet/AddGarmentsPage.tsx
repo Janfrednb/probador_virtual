@@ -18,6 +18,8 @@ interface Item {
   file: File;
   preview: string;
   status: ItemStatus;
+  /** Nombre o descripción opcional ("camisa de la boda"). */
+  name: string;
   /** Se conserva al fallar el alta: el reintento no vuelve a subir la foto. */
   storagePath?: string;
   code?: string;
@@ -64,6 +66,7 @@ export function AddGarmentsPage() {
       file,
       preview: URL.createObjectURL(file),
       status: "pending",
+      name: "",
     }));
     setItems((prev) => [...prev, ...next]);
   }
@@ -115,7 +118,11 @@ export function AddGarmentsPage() {
         const group = toCreate.slice(start, start + MAX_UPLOADS_PER_REQUEST);
         try {
           const { results } = await createGarments(
-            group.map((i) => ({ photoPath: paths.get(i.id)!, category })),
+            group.map((i) => ({
+              photoPath: paths.get(i.id)!,
+              category,
+              ...(i.name.trim() ? { name: i.name.trim() } : {}),
+            })),
           );
           results.forEach((r, k) => {
             const id = new Set([group[k]!.id]);
@@ -147,7 +154,10 @@ export function AddGarmentsPage() {
         ← Mi clóset
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Agregar prendas</h1>
-      <p className="mt-1 text-sm opacity-60">Todas las fotos que quieras, de la misma categoría.</p>
+      <p className="mt-1 text-sm opacity-60">
+        Todas las fotos que quieras, de la misma categoría. Si quieres, ponle un nombre a cada una
+        para reconocerla fácil.
+      </p>
 
       <fieldset className="mt-5" disabled={locked}>
         <legend className="text-xs font-semibold tracking-wide uppercase opacity-60">
@@ -215,35 +225,55 @@ export function AddGarmentsPage() {
       {items.length > 0 && (
         <ul className="mt-5 grid grid-cols-3 gap-2">
           {items.map((it) => (
-            <li key={it.id} className="relative overflow-hidden rounded-xl bg-arena">
-              <img src={it.preview} alt="" className="aspect-[3/4] w-full object-cover" />
-              <div
-                className={`absolute inset-x-0 bottom-0 px-2 py-1 text-xs ${
-                  it.status === "done"
-                    ? "bg-oliva text-hueso"
-                    : it.status === "error"
-                      ? "bg-terracota text-hueso"
-                      : "bg-carbon/60 text-hueso"
-                }`}
-              >
-                {it.status === "done" ? (
-                  <span className="font-semibold">{it.code ?? "Guardada ✓"}</span>
-                ) : (
-                  STATUS_TEXT[it.status]
-                )}
-                {it.error && <span className="block leading-tight opacity-90">{it.error}</span>}
+            <li key={it.id} className="overflow-hidden rounded-xl bg-arena">
+              <div className="relative">
+                <img src={it.preview} alt="" className="aspect-[3/4] w-full object-cover" />
+                <div
+                  className={`absolute inset-x-0 bottom-0 px-2 py-1 text-xs ${
+                    it.status === "done"
+                      ? "bg-oliva text-hueso"
+                      : it.status === "error"
+                        ? "bg-terracota text-hueso"
+                        : "bg-carbon/60 text-hueso"
+                  }`}
+                >
+                  {it.status === "done" ? (
+                    <span className="font-semibold">{it.code ?? "Guardada ✓"}</span>
+                  ) : (
+                    STATUS_TEXT[it.status]
+                  )}
+                  {it.error && <span className="block leading-tight opacity-90">{it.error}</span>}
+                </div>
+                {(it.status === "pending" || (it.status === "error" && !it.storagePath)) &&
+                  !locked && (
+                    <button
+                      type="button"
+                      onClick={() => remove(it.id)}
+                      aria-label="Quitar"
+                      className="absolute top-1 right-1 grid h-6 w-6 place-items-center rounded-full bg-carbon/70 text-xs text-hueso"
+                    >
+                      ✕
+                    </button>
+                  )}
               </div>
-              {(it.status === "pending" || (it.status === "error" && !it.storagePath)) &&
-                !locked && (
-                  <button
-                    type="button"
-                    onClick={() => remove(it.id)}
-                    aria-label="Quitar"
-                    className="absolute top-1 right-1 grid h-6 w-6 place-items-center rounded-full bg-carbon/70 text-xs text-hueso"
-                  >
-                    ✕
-                  </button>
-                )}
+              {it.status === "done" ? (
+                it.name.trim() && (
+                  <p className="truncate px-2 py-1.5 text-[11px] opacity-70">{it.name.trim()}</p>
+                )
+              ) : (
+                <input
+                  value={it.name}
+                  disabled={locked}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    patch(new Set([it.id]), () => ({ name }));
+                  }}
+                  maxLength={60}
+                  placeholder="Nombre (opcional)"
+                  aria-label="Nombre de la prenda (opcional)"
+                  className="w-full bg-transparent px-2 py-1.5 text-[11px] placeholder:opacity-50 focus:bg-hueso focus:outline-none"
+                />
+              )}
             </li>
           ))}
         </ul>

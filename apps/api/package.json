@@ -30,6 +30,7 @@
     "smoke:profile-ai": "tsx --env-file-if-exists=.env scripts/smoke-profile-ai.ts",
     "smoke:evaluate": "tsx --env-file-if-exists=.env scripts/smoke-evaluate.ts",
     "smoke:favorites": "tsx --env-file-if-exists=.env scripts/smoke-favorites.ts",
+    "smoke:garment-delete": "tsx --env-file-if-exists=.env scripts/smoke-garment-delete.ts",
     "eval:tagging": "tsx --env-file-if-exists=.env scripts/eval-tagging.ts",
     "eval:outfits": "tsx --env-file-if-exists=.env scripts/eval-outfits.ts"
   },

@@ -12,6 +12,7 @@ import {
   type GarmentStatus,
 } from "@pv/shared";
 import {
+  useDeleteGarments,
   useGarment,
   useSetGarmentStatus,
   useReview,
@@ -88,6 +89,7 @@ export function GarmentPage() {
                 <h1 className="text-3xl font-semibold tracking-tight">
                   {g.code ?? <span className="text-xl opacity-60">Sin código aún</span>}
                 </h1>
+                {g.name && <p className="mt-0.5 text-base font-medium">{g.name}</p>}
                 <p className="text-sm opacity-60">
                   {g.category ? CATEGORY_LABELS[g.category] : "Sin categoría"}
                   {g.subcategory ? ` · ${g.subcategory}` : ""}
@@ -192,6 +194,7 @@ export function GarmentPage() {
                     Ver foto completa
                   </a>
                 )}
+                {!garment.isPlaceholderData && <DeleteGarment g={g} />}
               </>
             )}
           </>
@@ -307,6 +310,7 @@ function Row({
 function EditForm({ g, onDone }: { g: GarmentDetail; onDone: () => void }) {
   const update = useUpdateGarment(g.id);
   const [f, setF] = useState({
+    name: g.name ?? "",
     primaryColor: g.primaryColor ?? "",
     fit: g.fit ?? "",
     subcategory: g.subcategory ?? "",
@@ -323,6 +327,7 @@ function EditForm({ g, onDone }: { g: GarmentDetail; onDone: () => void }) {
     e.preventDefault();
     const price = f.priceCop.replace(/\D/g, "");
     const patch: GarmentPatch = {
+      name: f.name,
       primaryColor: f.primaryColor,
       fit: (f.fit || null) as GarmentFit | null,
       subcategory: f.subcategory,
@@ -334,6 +339,7 @@ function EditForm({ g, onDone }: { g: GarmentDetail; onDone: () => void }) {
     };
     // Solo se envía lo que cambió: así no se marcan como corregidas etiquetas que no se tocaron.
     const before: GarmentPatch = {
+      name: g.name ?? "",
       primaryColor: g.primaryColor ?? "",
       fit: g.fit,
       subcategory: g.subcategory ?? "",
@@ -354,6 +360,15 @@ function EditForm({ g, onDone }: { g: GarmentDetail; onDone: () => void }) {
     "w-full rounded-xl bg-arena px-3 py-2.5 text-sm focus:ring-2 focus:ring-camel focus:outline-none";
   return (
     <form onSubmit={submit} className="mt-5 space-y-3">
+      <Field label="Nombre o descripción">
+        <input
+          className={input}
+          value={f.name}
+          onChange={set("name")}
+          placeholder="La camisa de la boda"
+          maxLength={60}
+        />
+      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Color">
           <input
@@ -438,5 +453,48 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="mb-1 block text-xs opacity-60">{label}</span>
       {children}
     </label>
+  );
+}
+
+/** Borrar para siempre (duplicadas, errores), con confirmación en la misma pantalla. */
+function DeleteGarment({ g }: { g: GarmentDetail }) {
+  const del = useDeleteGarments();
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState(false);
+  const back = g.category ? `/closet/c/${g.category}` : "/closet";
+  if (!confirm)
+    return (
+      <button
+        onClick={() => setConfirm(true)}
+        className="mt-8 block w-full text-center text-sm text-terracota underline"
+      >
+        Borrar esta prenda
+      </button>
+    );
+  return (
+    <div className="mt-8 rounded-2xl bg-terracota/10 p-4 text-sm">
+      <p className="font-medium">¿Borrar {g.code ?? "esta prenda"} para siempre?</p>
+      <p className="mt-1 opacity-70">
+        Se borran la foto y sus datos, y las pintas guardadas que la usan. Si la vendiste o la
+        regalaste, mejor márcala así arriba: se conserva en tu historial.
+      </p>
+      {del.isError && <p className="mt-2 text-terracota">No se pudo borrar. Intenta de nuevo.</p>}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          onClick={() => setConfirm(false)}
+          disabled={del.isPending}
+          className="rounded-full bg-arena py-2.5"
+        >
+          Cancelar
+        </button>
+        <button
+          onClick={() => del.mutate([g.id], { onSuccess: () => navigate(back, { replace: true }) })}
+          disabled={del.isPending}
+          className="rounded-full bg-terracota py-2.5 font-medium text-hueso disabled:opacity-60"
+        >
+          {del.isPending ? "Borrando…" : "Sí, borrar"}
+        </button>
+      </div>
+    </div>
   );
 }

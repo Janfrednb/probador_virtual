@@ -13,6 +13,7 @@ import {
   updateGarment,
 } from "./service.ts";
 import { removeCutout, setCutout } from "./cutout.ts";
+import { deleteGarments } from "./delete.ts";
 
 export function createGarmentsRouter(storage: StorageClient): Router {
   const router = Router();
@@ -46,6 +47,14 @@ export function createGarmentsRouter(storage: StorageClient): Router {
   /** PATCH /v1/garments/:id { brand?, size?, priceCop?, purchasedAt?, notes?, subcategory?, primaryColor?, fit? } */
   router.patch("/:id", async (req, res) => {
     res.json(await updateGarment(prisma, storage, currentUser(req).id, req.params.id, req.body));
+  });
+
+  /**
+   * POST /v1/garments/delete { ids } → { deleted, codes, outfitsRemoved }
+   * Borra para siempre (duplicadas, errores). Vender o regalar usa /status.
+   */
+  router.post("/delete", async (req, res) => {
+    res.json(await deleteGarments(prisma, storage, currentUser(req).id, req.body));
   });
 
   /** POST /v1/garments/:id/cutout { cutoutPath } | { failed: true } → detalle (2.6) */

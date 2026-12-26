@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import {
   CATEGORY_LABELS,
@@ -9,7 +9,7 @@ import {
   STATUS_LABELS,
   type GarmentCategory,
 } from "@pv/shared";
-import { useGarments, type Garment } from "./garments.ts";
+import { useDeleteGarments, useGarments, type Garment } from "./garments.ts";
 import { GarmentThumb } from "./GarmentThumb.tsx";
 
 /** Filtros en la URL (?status=&color=&fit=): sobreviven a ir al detalle y volver. */
@@ -25,6 +25,23 @@ export function CategoryPage() {
   const { category } = useParams();
   const [params, setParams] = useSearchParams();
   const garments = useGarments();
+  const del = useDeleteGarments();
+  // Modo selección para borrar varias (p. ej. fotos subidas dos veces).
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirm, setConfirm] = useState(false);
+  const toggleSelected = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected(new Set());
+    setConfirm(false);
+  };
 
   const valid = GARMENT_CATEGORIES.includes(category as GarmentCategory);
   const cat = category as GarmentCategory;
@@ -70,11 +87,22 @@ export function CategoryPage() {
       </Link>
       <div className="mt-2 flex items-baseline justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">{CATEGORY_LABELS[cat]}</h1>
-        {garments.data && (
-          <span className="text-sm opacity-60">
-            {anyFilter ? `${items.length} de ${all.length}` : all.length}
-          </span>
-        )}
+        <span className="flex items-baseline gap-3">
+          {garments.data && (
+            <span className="text-sm opacity-60">
+              {anyFilter ? `${items.length} de ${all.length}` : all.length}
+            </span>
+          )}
+          {all.length > 0 && (
+            <button
+              type="button"
+              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+              className="text-sm underline"
+            >
+              {selecting ? "Cancelar" : "Seleccionar"}
+            </button>
+          )}
+        </span>
       </div>
 
       {(statusOpts.length > 1 || colorOpts.length > 0 || fitOpts.length > 0) && (
@@ -115,18 +143,72 @@ export function CategoryPage() {
         <ul className="mt-4 grid grid-cols-3 gap-2">
           {items.map((g) => (
             <li key={g.id}>
-              <GarmentThumb g={g} />
+              <GarmentThumb
+                g={g}
+                select={
+                  selecting
+                    ? { selected: selected.has(g.id), onToggle: () => toggleSelected(g.id) }
+                    : undefined
+                }
+              />
             </li>
           ))}
         </ul>
       )}
 
-      <Link
-        to={`/closet/add?category=${cat}`}
-        className="fixed inset-x-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] mx-auto block max-w-md rounded-full bg-carbon py-3.5 text-center text-sm font-medium text-hueso shadow-lg"
-      >
-        + Agregar a {CATEGORY_LABELS[cat].toLowerCase()}
-      </Link>
+      {selecting ? (
+        <div className="fixed inset-x-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] mx-auto max-w-md">
+          {confirm ? (
+            <div className="rounded-2xl bg-hueso p-4 text-sm shadow-lg ring-1 ring-carbon/10">
+              <p className="font-medium">
+                ¿Borrar {selected.size} prenda{selected.size === 1 ? "" : "s"} para siempre?
+              </p>
+              <p className="mt-1 opacity-70">
+                Se borran sus fotos y datos, y las pintas guardadas que las usan.
+              </p>
+              {del.isError && (
+                <p className="mt-2 text-terracota">No se pudo borrar. Intenta de nuevo.</p>
+              )}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirm(false)}
+                  disabled={del.isPending}
+                  className="rounded-full bg-arena py-2.5"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={del.isPending}
+                  onClick={() => del.mutate([...selected], { onSuccess: stopSelecting })}
+                  className="rounded-full bg-terracota py-2.5 font-medium text-hueso disabled:opacity-60"
+                >
+                  {del.isPending ? "Borrando…" : "Sí, borrar"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={selected.size === 0}
+              onClick={() => setConfirm(true)}
+              className="w-full rounded-full bg-terracota py-3.5 text-sm font-medium text-hueso shadow-lg disabled:opacity-40"
+            >
+              {selected.size === 0
+                ? "Toca las prendas que quieres borrar"
+                : `Borrar ${selected.size} prenda${selected.size === 1 ? "" : "s"}`}
+            </button>
+          )}
+        </div>
+      ) : (
+        <Link
+          to={`/closet/add?category=${cat}`}
+          className="fixed inset-x-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] mx-auto block max-w-md rounded-full bg-carbon py-3.5 text-center text-sm font-medium text-hueso shadow-lg"
+        >
+          + Agregar a {CATEGORY_LABELS[cat].toLowerCase()}
+        </Link>
+      )}
     </main>
   );
 }

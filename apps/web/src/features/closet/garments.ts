@@ -12,6 +12,8 @@ import { api } from "../../lib/api.ts";
 export interface Garment {
   id: string;
   code: string | null;
+  /** Nombre o descripción que puso la persona. */
+  name: string | null;
   category: GarmentCategory | null;
   status: GarmentStatus;
   /** Etiquetado con IA (2.4). */
@@ -48,6 +50,7 @@ export interface GarmentDetail extends Garment {
 }
 
 export interface GarmentPatch {
+  name?: string | null;
   brand?: string | null;
   size?: string | null;
   priceCop?: number | null;
@@ -205,8 +208,43 @@ export function useUpdateGarment(id: string) {
   });
 }
 
+/** Borra prendas para siempre (duplicadas, errores). Las pintas que las usaban también se van. */
+export function useDeleteGarments() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) =>
+      api<{ deleted: string[]; codes: string[]; outfitsRemoved: number }>("/v1/garments/delete", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      }),
+    onSuccess: ({ deleted }) => {
+      const gone = new Set(deleted);
+      queryClient.setQueryData<Garment[]>(GARMENTS_KEY, (list) =>
+        list?.filter((g) => !gone.has(g.id)),
+      );
+      for (const id of deleted) queryClient.removeQueries({ queryKey: detailKey(id) });
+      void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
+    },
+  });
+}
+
+/** Coincidencias por nombre (sin tildes ni mayúsculas), para la búsqueda del clóset. */
+export function searchByName<T extends { name: string | null }>(
+  items: readonly T[],
+  raw: string,
+): T[] {
+  const n = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  const q = n(raw.trim());
+  if (q.length < 2) return [];
+  return items.filter((g) => g.name && n(g.name).includes(q));
+}
+
 export function createGarments(
-  items: { photoPath: string; category: GarmentCategory; code?: string }[],
+  items: { photoPath: string; category: GarmentCategory; code?: string; name?: string }[],
 ) {
   watchTagging(); // las prendas nuevas entran a la cola de etiquetado
   return api<{ results: CreateGarmentResult[] }>("/v1/garments", {

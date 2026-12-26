@@ -39,7 +39,7 @@ export type ProfileInput = Pick<
   > | null;
 };
 
-export type InventoryInput = Pick<
+export type InventoryInput = { name?: string | null } & Pick<
   Garment,
   | "code"
   | "status"
@@ -113,7 +113,8 @@ function inventoryLine(g: InventoryInput & { code: string }): string {
     : null;
   return [
     g.code,
-    clean(g.subcategory),
+    // El nombre que puso la persona va con el tipo: "camisa oxford «la de la boda»".
+    [clean(g.subcategory), g.name ? `«${clean(g.name)}»` : null].filter(Boolean).join(" ") || null,
     color,
     clean(g.pattern),
     g.fit?.toLowerCase(),

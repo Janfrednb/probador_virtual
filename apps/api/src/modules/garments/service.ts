@@ -27,6 +27,13 @@ export const CreateGarmentsSchema = z.object({
         category: z.enum(GARMENT_CATEGORIES),
         /** Opcional: importar un código que ya usas (C14). Si no, se asigna el siguiente. */
         code: z.string().trim().max(10).optional(),
+        /** Nombre o descripción opcional que pone la persona al subirla. */
+        name: z
+          .string()
+          .trim()
+          .max(60)
+          .optional()
+          .transform((v) => v || undefined),
       }),
     )
     .min(1)
@@ -36,6 +43,7 @@ export const CreateGarmentsSchema = z.object({
 export const GARMENT_LIST_SELECT = {
   id: true,
   code: true,
+  name: true,
   category: true,
   status: true,
   photoPath: true,
@@ -233,7 +241,7 @@ export async function enqueuePendingTags(db: PrismaClient, userId: string): Prom
 async function createOne(
   db: PrismaClient,
   userId: string,
-  item: { photoPath: string; category: GarmentCategory; code?: string },
+  item: { photoPath: string; category: GarmentCategory; code?: string; name?: string },
 ): Promise<CreateResult> {
   try {
     const garment = await db.$transaction(
@@ -247,6 +255,7 @@ async function createOne(
             code,
             category: item.category,
             photoPath: item.photoPath,
+            name: item.name ?? null,
             status: code ? "ACTIVE" : "DRAFT",
             statusChangedAt: code ? new Date() : null,
           },
@@ -355,6 +364,7 @@ const optText = (max: number) =>
 /** Campos opcionales del detalle (1.12). Estado y código van por su cuenta (1.13). */
 export const UpdateGarmentSchema = z
   .object({
+    name: optText(60),
     brand: optText(60),
     size: optText(20),
     priceCop: z.number().int().min(0).max(50_000_000).nullable(),

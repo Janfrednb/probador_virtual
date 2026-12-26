@@ -10,7 +10,7 @@ import {
 } from "@pv/shared";
 import { useMe } from "../me/me.ts";
 import { useBodyPhotos } from "../photos/bodyPhotos.ts";
-import { useGarments, useTagPending } from "./garments.ts";
+import { searchByName, useGarments, useTagPending } from "./garments.ts";
 import { GarmentThumb } from "./GarmentThumb.tsx";
 
 export function ClosetPage() {
@@ -20,7 +20,13 @@ export function ClosetPage() {
   const garments = useGarments();
   const [q, setQ] = useState("");
   const navigate = useNavigate();
-  const hits = q.trim() ? searchByCode(garments.data ?? [], q) : null;
+  const hits = q.trim()
+    ? (() => {
+        const byCode = searchByCode(garments.data ?? [], q);
+        const seen = new Set(byCode.map((g) => g.id));
+        return [...byCode, ...searchByName(garments.data ?? [], q).filter((g) => !seen.has(g.id))];
+      })()
+    : null;
 
   const countBy = (cat: string) => garments.data?.filter((g) => g.category === cat).length ?? 0;
   const total = garments.data?.length ?? 0;
@@ -169,9 +175,9 @@ export function ClosetPage() {
         <input
           type="search"
           inputMode="text"
-          autoCapitalize="characters"
+          autoCapitalize="none"
           autoComplete="off"
-          placeholder="Buscar por código: C14, P4…"
+          placeholder="Buscar por código o nombre: C14, boda…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="w-full rounded-full bg-arena px-4 py-2.5 text-sm placeholder:opacity-50 focus:ring-2 focus:ring-camel focus:outline-none"
@@ -180,7 +186,9 @@ export function ClosetPage() {
 
       {hits ? (
         hits.length === 0 ? (
-          <p className="mt-6 text-sm opacity-60">Ninguna prenda con el código “{q.trim()}”.</p>
+          <p className="mt-6 text-sm opacity-60">
+            Ninguna prenda con el código o nombre “{q.trim()}”.
+          </p>
         ) : (
           <ul className="mt-5 grid grid-cols-3 gap-2">
             {hits.slice(0, 30).map((g) => (

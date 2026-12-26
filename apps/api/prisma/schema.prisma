@@ -241,6 +241,7 @@ model Garment {
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   code            String?         // C14; null mientras está en DRAFT
+  name            String?         // nombre o descripción que pone la persona ("camisa de la boda")
   category        GarmentCategory?
   subcategory     String?         // camisa oxford, jean recto, tenis bajos...
   primaryColor    String?         // nombre normalizado: "beige", "verde oliva"

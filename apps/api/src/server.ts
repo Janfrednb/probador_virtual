@@ -18,7 +18,11 @@ const storage = createSupabaseStorage({
   supabaseUrl: env.SUPABASE_URL,
   serviceKey: env.SUPABASE_SERVICE_ROLE_KEY,
 });
-const worker = startWorker(prisma, { handlers: createJobHandlers({ db: prisma, storage }) });
+const worker = startWorker(prisma, {
+  handlers: createJobHandlers({ db: prisma, storage }),
+  // 5: el try-on (Fase 6) tarda 20-60 s y no debe frenar el etiquetado ni el probador.
+  concurrency: 5,
+});
 
 // Cron de alertas (Fase 4): cada hora revisa a quienes no se revisó en 12 h. Render free se
 // duerme sin tráfico, así que también se revisa al abrir la app (GET /v1/rotation).

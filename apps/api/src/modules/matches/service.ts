@@ -14,6 +14,7 @@ import { enqueue } from "../jobs/queue.ts";
 import { LAYER } from "../outfits/outfits.ts";
 import { closetGap } from "./candidates.ts";
 import { MATCH_JOB, loadMatchGarments, matchJobKey } from "./generate.ts";
+import { defaultTryOnDeps, prefetchTryOns, tryOnViews } from "../tryon/tryon.ts";
 import { TASTES_EVERY, refreshSwipeTastes } from "./tastes.ts";
 
 /** Deshacer un voto: hasta 1 hora después (la web lo ofrece 5 s). */
@@ -179,11 +180,20 @@ export async function getDeck(
     storage,
     cards.map((c) => c.outfit),
   );
+  // Fase 6: pregenera la pinta puesta de las próximas tarjetas (no se espera).
+  const tryDeps = defaultTryOnDeps(db, storage);
+  const ids = cards.map((c) => c.outfitId);
+  void prefetchTryOns(tryDeps, userId, ids).catch((err) => console.error("[tryon]", err));
+  const tryOns = await tryOnViews(tryDeps, userId, ids.slice(0, 10));
   return {
     status,
     message: status === "error" ? (deck?.error ?? null) : null,
     bodyPhotoUrl,
-    cards: cards.map(({ outfit, ...c }) => ({ ...c, garments: garmentsOf(outfit) })),
+    cards: cards.map(({ outfit, ...c }) => ({
+      ...c,
+      garments: garmentsOf(outfit),
+      tryOn: tryOns.get(c.outfitId) ?? null,
+    })),
   };
 }
 

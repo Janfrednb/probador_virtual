@@ -23,6 +23,7 @@ import { createRotationRouter, createWearRouter } from "./modules/rotation/route
 import { createCategoriesRouter } from "./modules/categories/router.ts";
 import { createChatRouter } from "./modules/chat/router.ts";
 import { createShoppingRouter } from "./modules/shopping/router.ts";
+import { createTryOnRouter } from "./modules/tryon/router.ts";
 
 export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?: AuthAdmin } = {}) {
   const supabase = { supabaseUrl: env.SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY };
@@ -62,6 +63,7 @@ export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?:
   v1.use("/categories", requireConsent, createCategoriesRouter());
   v1.use("/chat", requireConsent, createChatRouter(storage));
   v1.use("/shopping", requireConsent, createShoppingRouter(storage));
+  v1.use("/tryon", requireConsent, createTryOnRouter(storage));
   app.use("/v1", v1);
 
   app.use((_req, res) => {

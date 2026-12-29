@@ -112,6 +112,14 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 - Integración con el proveedor elegido ([06](06-virtual-try-on.md)), pregeneración de las 3 siguientes tarjetas, tope diario, caché por `(outfit, foto, tipo)`.
 - **Terminado cuando:** el p90 de espera visible en el swipe es < 1 s gracias a la pregeneración y el costo mensual queda dentro del tope definido.
 
+**Hecho (2026-12-30):**
+- *Proveedor* (`modules/tryon/provider.ts`): FASHN v1.6 vía fal.ai detrás de `TryOnProvider`; se activa al poner `FAL_KEY` en el servidor (`TRYON_PROVIDER=off` lo apaga). Viste en cadena: vestido, o pantalón → camisa, y la chaqueta encima (máx. 3 llamadas); zapatos y accesorios quedan en la columna de prendas.
+- *Privacidad*: apagado por defecto; cada persona lo activa en Mi estilo, con la explicación de a dónde va su foto. Resultados en el bucket privado `tryon`, URLs firmadas de 10 min; borrar la foto de cuerpo borra sus imágenes.
+- *Costo*: caché por (pinta, foto, "vton"); tope diario por persona (`dailyTryOnLimit`, editable) y tope mensual en USD (`TRYON_MONTHLY_USD`, 15 por defecto). Sin reintentos automáticos (cada intento cuesta); uno interrumpido no se repite solo.
+- *Pregeneración*: al pedir la pila del probador se encolan las 3 siguientes; la tarjeta cambia tu foto por la pinta puesta cuando está lista ("Puesta con IA") y mientras tanto muestra el collage. "Verla puesta en mi foto" en el detalle.
+- Pruebas: `smoke:tryon` (base y Storage reales, proveedor simulado), `e2e:tryon` (Chrome, proveedor de prueba local `TRYON_PROVIDER=fake`, bloqueado en producción).
+- **Pendiente**: poner `FAL_KEY` en Render y hacer el benchmark de la sección 6.4 con fotos reales (calidad, latencia p90 y costo).
+
 ## Fase 7 · Pelo, barba y antes/después — preliminar
 
 - Análisis con fotos de cara, tarjeta "para el barbero", historial de fotos con comparación.

@@ -19,7 +19,8 @@
     "e2e:probador": "node scripts/e2e-probador.mjs",
     "e2e:rotation": "node scripts/e2e-rotation.mjs",
     "e2e:categories": "node scripts/e2e-categories.mjs",
-    "e2e:shopping": "node scripts/e2e-shopping.mjs"
+    "e2e:shopping": "node scripts/e2e-shopping.mjs",
+    "e2e:tryon": "node scripts/e2e-tryon.mjs"
   },
   "dependencies": {
     "@pv/shared": "workspace:*",

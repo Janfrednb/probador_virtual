@@ -139,6 +139,9 @@ model User {
   onboardedAt      DateTime? // null = falta completar el onboarding
   consents         Json? // { service: { v: 1, at: "..." }, research: false }
   dailyTryOnLimit  Int         @default(15)
+  /// Fase 6: la persona aceptó enviar su foto de cuerpo al proveedor de try-on (apagado por defecto).
+  tryOnEnabled     Boolean     @default(false)
+  tryOnEnabledAt   DateTime?
   alertsCheckedAt  DateTime? // F4: última revisión de prendas sin usar (cron o al abrir)
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt

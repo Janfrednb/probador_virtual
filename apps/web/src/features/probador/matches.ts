@@ -28,7 +28,12 @@ export interface MatchCard {
   swapNote: string | null;
   source: "ai" | "rules";
   garments: CardGarment[];
+  /** Fase 6: la pinta puesta sobre tu foto (si el probador con tu foto está activo). */
+  tryOn?: { status: "PENDING" | "PROCESSING" | "READY" | "ERROR"; url: string | null } | null;
 }
+
+const tryOnBusy = (c: MatchCard) =>
+  c.tryOn?.status === "PENDING" || c.tryOn?.status === "PROCESSING";
 
 export type DeckStatus = "ready" | "refilling" | "loading" | "exhausted" | "error" | "not_enough";
 
@@ -83,7 +88,10 @@ export function useDeck(f: MatchFilters) {
     staleTime: 30_000,
     refetchInterval: (q) => {
       const s = q.state.data?.status;
-      return s === "loading" ? 2000 : s === "refilling" ? 4000 : false;
+      if (s === "loading") return 2000;
+      if (s === "refilling") return 4000;
+      // La imagen puesta de las próximas tarjetas se está generando: se mira cada 5 s.
+      return q.state.data?.cards.slice(0, 4).some(tryOnBusy) ? 5000 : false;
     },
   });
 }
@@ -275,6 +283,7 @@ export function usePreloadCards(cards: MatchCard[] | undefined, bodyPhotoUrl?: s
     const urls = [
       ...(bodyPhotoUrl ? [bodyPhotoUrl] : []),
       ...(cards ?? []).slice(0, 4).flatMap((c) => c.garments.map((g) => g.cutoutUrl ?? g.thumbUrl)),
+      ...(cards ?? []).slice(0, 4).map((c) => c.tryOn?.url ?? null),
     ];
     for (const u of urls) {
       if (!u) continue;

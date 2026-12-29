@@ -16,6 +16,7 @@ import {
   type MatchFilters,
   type SwipeActionInput,
 } from "@pv/shared";
+import { useRequestTryOn, useTryOn, useTryOnSettings } from "../tryon/tryon.ts";
 import {
   loadFilters,
   saveFilters,
@@ -384,15 +385,31 @@ function SwipeCard({
   );
 }
 
-/** Collage del MVP: tu foto (60 %) y las prendas recortadas por capa (40 %). */
+/**
+ * Tu foto (60 %) y las prendas recortadas por capa (40 %). Con el probador con tu foto (Fase 6)
+ * activo, la foto se cambia por la pinta puesta cuando está lista.
+ */
 function CardFace({ card, bodyPhotoUrl }: { card: MatchCard; bodyPhotoUrl: string | null }) {
+  const wornUrl = card.tryOn?.status === "READY" ? card.tryOn.url : null;
+  const busy = card.tryOn?.status === "PENDING" || card.tryOn?.status === "PROCESSING";
+  const photo = wornUrl ?? bodyPhotoUrl;
   return (
     <div className="flex h-full w-full overflow-hidden rounded-3xl bg-arena shadow-md select-none">
       <div className="relative w-[60%] bg-carbon/10">
-        {bodyPhotoUrl ? (
+        {wornUrl && (
+          <span className="absolute top-2 left-2 z-10 rounded-full bg-carbon/80 px-2 py-0.5 text-[10px] text-hueso">
+            Puesta con IA
+          </span>
+        )}
+        {busy && (
+          <span className="absolute top-2 left-2 z-10 animate-pulse rounded-full bg-hueso/85 px-2 py-0.5 text-[10px]">
+            Probándotela…
+          </span>
+        )}
+        {photo ? (
           <img
             crossOrigin="anonymous"
-            src={bodyPhotoUrl}
+            src={photo}
             alt=""
             draggable={false}
             className="h-full w-full object-cover"
@@ -490,6 +507,7 @@ function DetailSheet({ card, onClose }: { card: MatchCard; onClose: () => void }
             </li>
           ))}
         </ul>
+        <WornPreview outfitId={card.outfitId} />
         <Link
           to={`/chat?outfit=${card.outfitId}`}
           className="mt-5 block w-full rounded-full bg-arena py-3 text-center text-sm font-medium"
@@ -584,6 +602,41 @@ function Empty({
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** En el detalle: "Verla puesta" pide (o muestra) la pinta sobre tu foto. */
+function WornPreview({ outfitId }: { outfitId: string }) {
+  const settings = useTryOnSettings();
+  const on = !!settings.data?.available && !!settings.data.enabled && settings.data.hasBodyPhoto;
+  const view = useTryOn(outfitId, on);
+  const ask = useRequestTryOn(outfitId);
+  if (!on) return null;
+  const v = view.data;
+  const busy = v?.status === "PENDING" || v?.status === "PROCESSING" || ask.isPending;
+  return (
+    <div className="mt-5">
+      {v?.status === "READY" && v.url ? (
+        <img
+          crossOrigin="anonymous"
+          src={v.url}
+          alt="La pinta puesta sobre tu foto"
+          className="mx-auto max-h-[50dvh] rounded-2xl"
+        />
+      ) : busy ? (
+        <p role="status" className="animate-pulse rounded-2xl bg-arena py-4 text-center text-sm">
+          Probándotela… (≈ 30 s)
+        </p>
+      ) : (
+        <button
+          onClick={() => ask.mutate(v?.status === "ERROR")}
+          className="w-full rounded-full bg-arena py-3 text-sm font-medium"
+        >
+          {v?.status === "ERROR" ? "No salió: intentar otra vez" : "Verla puesta en mi foto"}
+        </button>
+      )}
+      {ask.isError && <p className="mt-1 text-xs text-terracota">{ask.error.message}</p>}
     </div>
   );
 }

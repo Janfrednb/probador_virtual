@@ -13,6 +13,7 @@ import {
 } from "@pv/shared";
 import { useMe } from "../me/me.ts";
 import { AiProfilePanel } from "./AiProfilePanel.tsx";
+import { TryOnSettingsCard } from "../tryon/TryOnSettingsCard.tsx";
 import {
   useDeleteStyleProfile,
   useSaveStyleProfile,
@@ -82,6 +83,7 @@ export function StylePage() {
       ) : (
         <>
           <AiProfilePanel profile={profile.data} />
+          <TryOnSettingsCard />
           <Link
             to="/favorites"
             className="mt-3 flex items-center justify-between rounded-2xl bg-arena px-4 py-3"

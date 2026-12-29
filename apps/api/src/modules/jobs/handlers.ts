@@ -16,6 +16,7 @@ import { MATCH_JOB, generateDeck, giveUpDeck } from "../matches/generate.ts";
 import { WEEK_PLAN_JOB, WEEK_SWAP_JOB, giveUpWeek, planWeek } from "../week/plan.ts";
 import type { MatchFilters } from "@pv/shared";
 import { ANALYZE_JOB, analyzeGarment, giveUpAnalysis } from "../rotation/analyze.ts";
+import { TRYON_JOB, defaultTryOnDeps, renderTryOn } from "../tryon/tryon.ts";
 
 /** Trabajos que procesa el worker, por tipo. 2.6 sumará garment.removeBg. */
 export function createJobHandlers(deps: {
@@ -91,6 +92,11 @@ export function createJobHandlers(deps: {
       await summarizeTastes({ ...deps, ai: aiDeps }, userId);
     },
     // Probador: una tanda de tarjetas. Sin IA sale igual (orden del código); solo falla la base.
+    // Fase 6: la pinta puesta sobre la foto de cuerpo (sin reintentos: cada intento cuesta).
+    [TRYON_JOB]: async (job) => {
+      const { tryOnId } = job.payload as { tryOnId: string };
+      await renderTryOn(defaultTryOnDeps(deps.db, deps.storage), tryOnId);
+    },
     [MATCH_JOB]: async (job) => {
       const { userId, filters } = job.payload as { userId: string; filters: MatchFilters };
       try {

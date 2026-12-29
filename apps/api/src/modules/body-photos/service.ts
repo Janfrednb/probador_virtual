@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { BODY_PHOTO_TYPES, isOwnedStoragePath, parseStoragePath } from "@pv/shared";
 import { badRequest, notFound } from "../../lib/errors.ts";
+import { deleteTryOnsOfBody } from "../tryon/tryon.ts";
 import type { StorageClient } from "../../lib/storage.ts";
 
 /** Las fotos de cuerpo y cara se firman por poco tiempo (diseño 1.5): 10 min. */
@@ -107,6 +108,8 @@ export async function deleteBodyPhoto(
     select: { id: true, storagePath: true },
   });
   if (!photo) throw notFound("Foto no encontrada");
+  // Las pintas generadas sobre esta foto se van con ella.
+  await deleteTryOnsOfBody(db, storage, photo.id);
   await db.bodyPhoto.delete({ where: { id: photo.id } });
   await storage.deleteObjects([photo.storagePath]);
 }

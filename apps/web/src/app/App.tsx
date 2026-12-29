@@ -33,6 +33,8 @@ import { RotationPage } from "../features/rotation/RotationPage.tsx";
 import { StatsPage } from "../features/rotation/StatsPage.tsx";
 import { CategoriesPage } from "../features/closet/CategoriesPage.tsx";
 import { ChatPage } from "../features/chat/ChatPage.tsx";
+import { ShoppingPage } from "../features/shopping/ShoppingPage.tsx";
+import { CheckPage, CheckResultPage } from "../features/shopping/CheckPage.tsx";
 
 export function App() {
   const session = useSession();
@@ -167,6 +169,30 @@ export function App() {
               element={
                 <RequireOnboarding>
                   <StatsPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/shopping"
+              element={
+                <RequireOnboarding>
+                  <ShoppingPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/shopping/check"
+              element={
+                <RequireOnboarding>
+                  <CheckPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/shopping/check/:id"
+              element={
+                <RequireOnboarding>
+                  <CheckResultPage />
                 </RequireOnboarding>
               }
             />

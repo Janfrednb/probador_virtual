@@ -468,6 +468,17 @@ model ShoppingItem {
   plannedMonth DateTime?       @db.Date // primer día del mes
   status       ShoppingStatus  @default(SUGGESTED)
   reason       String?
+  // Atributos de la prenda "virtual": el código calcula con ellos las pintas nuevas que abre.
+  subcategory  String?
+  color        String?
+  formality    Int?
+  pattern      String?
+  fabric       String?
+  /// AI (ideas de la IA) | FILTER (desde "¿Lo compro?")
+  source       String          @default("AI")
+  evaluationId String?         @db.Uuid
+  boughtAt     DateTime?
+  pricePaidCop Int?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 

@@ -269,3 +269,31 @@ TAREA: la persona vio esta pinta (en Pinterest, redes o una foto suya) y quiere 
 - "falta": de 0 a 3 prendas que harían la pinta más fiel y que valga la pena tener según su PERFIL (no las que ya tiene). Descripción concreta (tipo, color, corte, tela) y la categoría. Sin marcas de lujo; nada de compras si lo que tiene ya resuelve.
 - "consejo": una o dos frases con el truco de estilo para lograr el efecto (cómo meter la camisa, remangar, qué largo).
 - Respeta las reglas del PERFIL y lo que pidió en el chat.`;
+
+/**
+ * 4.6 Lista de compras (Fase 5): huecos del clóset. La IA propone qué comprar; el impacto
+ * (pintas nuevas que abre) y el reparto por mes los calcula el código.
+ */
+export const SHOPPING_GAPS_VERSION = "shopping-gaps@1";
+export const SHOPPING_GAPS_SYSTEM = `TAREA: proponer qué comprar para sacarle más provecho al clóset (lista de compras).
+
+- Mira el INVENTARIO completo: qué categorías faltan o tienen muy pocas prendas, qué prendas combinan con muy poco (huérfanas), qué colores sobran o faltan para la paleta del PERFIL, y qué ocasiones de la semana quedan mal cubiertas.
+- Propón entre 5 y 8 prendas BÁSICAS y versátiles, cada una pensada para combinar con muchas prendas que ya tiene. Nada que repita algo que ya tiene (mismo tipo, color y corte).
+- Cada idea concreta: tipo, color exacto, corte y tela si importa. Formalidad de 1 (muy casual) a 5 (formal).
+- Precio: rango aproximado realista en COP para Colombia en tiendas del PERFIL o similares de precio medio (p. ej. Koaj, Arturo Calle, Studio F, Tennis, Zara, H&M, Mango, Pull&Bear, Falabella). El precio MÁXIMO del rango no debe pasar el presupuesto mensual del PERFIL: elige opciones y tiendas que quepan. Si algo importante de verdad no cabe, propónlo igual y dilo en el por qué.
+- Máximo 3 tiendas por idea. No afirmes que hay stock.
+- Si en el contexto hay ideas descartadas, no las vuelvas a proponer.
+- "por_que": una frase con las prendas (códigos del INVENTARIO) con las que combina o el hueco que cubre.`;
+
+/** 4.7 Filtro antes de comprar (Fase 5). Las combinaciones y pintas nuevas las calcula el código. */
+export const BUY_FILTER_VERSION = "buy-filter@1";
+export const BUY_FILTER_SYSTEM = `TAREA: decidir si vale la pena comprar una prenda (foto de tienda o captura de pantalla de una web o red social).
+
+- Identifica la prenda principal y sus atributos (tipo, color, corte, estampado, tela, formalidad de 1 a 5). Lee precio, talla y tienda solo si se ven en la imagen o el usuario los da. No inventes datos que no se ven: usa null.
+- Si la imagen no deja ver la prenda, dilo en calidad_foto.
+- Evalúa si le favorece por color (frente a la paleta del PERFIL) y por fit (frente a proporciones y fit preferido).
+- Detecta si repite algo que ya tiene (mismo tipo, color y corte): cita los códigos del INVENTARIO.
+- Estima cuántas veces la usaría en 12 meses según sus ocasiones de la semana y lo versátil que es; di el supuesto.
+- Revisa el presupuesto mensual del PERFIL.
+- Decisión: comprar (cubre un hueco, combina con mucho de lo que tiene, precio razonable), comprar_en_descuento (buena prenda pero cara o no prioritaria: da un precio objetivo), no_comprar (repite, no le favorece o combina con muy poco).
+- "razon": 1-2 frases directas. "siguiente_paso": qué hacer ahora (p. ej. "Pruébatela con C3 y P2 en la tienda", "Espera a que baje de 90.000").`;

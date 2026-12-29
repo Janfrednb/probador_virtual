@@ -13,6 +13,8 @@ const TASK_LABELS: Record<string, string> = {
   analyze_garment: "Prendas olvidadas",
   chat: "Chat con el asesor",
   recreate_look: "Inspiración",
+  shopping_gaps: "Lista de compras",
+  buy_filter: "¿Lo compro?",
 };
 
 /** Uso de la IA (2.13): cuántas veces hoy frente al tope y costo estimado del mes. */

@@ -139,6 +139,7 @@ export function useConfirmGarments() {
     onSuccess: (_r, items) => {
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY }); // incluye REVIEW_KEY
       void queryClient.invalidateQueries({ queryKey: ["categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["shopping"] });
       for (const { id } of items) void queryClient.invalidateQueries({ queryKey: detailKey(id) });
     },
   });
@@ -153,6 +154,7 @@ export function useTagPending() {
       watchTagging();
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
       void queryClient.invalidateQueries({ queryKey: ["categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["shopping"] });
     },
   });
 }
@@ -179,6 +181,7 @@ export function useSetGarmentStatus(id: string) {
       // Puede entrar o salir del inventario activo: se recargan las dos listas.
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
       void queryClient.invalidateQueries({ queryKey: ["categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["shopping"] });
     },
   });
 }
@@ -240,6 +243,7 @@ export function useUpdateGarment(id: string) {
       );
       // Los conteos de "Mis categorías" cambian si la prenda se movió.
       void queryClient.invalidateQueries({ queryKey: ["categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["shopping"] });
     },
   });
 }
@@ -283,6 +287,7 @@ export function useGarmentPhotos(id: string) {
       watchTagging();
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
       void queryClient.invalidateQueries({ queryKey: ["categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["shopping"] });
     },
   });
 }
@@ -304,6 +309,7 @@ export function useDeleteGarments() {
       for (const id of deleted) queryClient.removeQueries({ queryKey: detailKey(id) });
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
       void queryClient.invalidateQueries({ queryKey: ["categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["shopping"] });
     },
   });
 }

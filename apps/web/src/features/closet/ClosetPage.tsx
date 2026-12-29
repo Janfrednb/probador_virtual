@@ -136,6 +136,18 @@ export function ClosetPage() {
               Pinterest, redes o tus fotos
             </span>
           </Link>
+          <Link
+            to="/shopping"
+            className="col-span-2 flex items-center justify-between rounded-2xl bg-arena px-4 py-3 font-medium"
+          >
+            <span>
+              Compras
+              <span className="block text-xs font-normal opacity-70">
+                Qué comprar primero dentro de tu presupuesto · ¿Lo compro?
+              </span>
+            </span>
+            <span aria-hidden>→</span>
+          </Link>
         </div>
       )}
 

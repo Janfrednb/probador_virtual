@@ -101,6 +101,12 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 - Lista priorizada por impacto (outfits nuevos que abre, calculado en código con el inventario), repartida mes a mes dentro de 100.000 COP, con tiendas y rangos aproximados.
 - **Terminado cuando:** la lista se recalcula al agregar o vender prendas y nunca supera el presupuesto mensual configurado.
 
+**Hecho (2026-12-30):**
+- *Lista de compras* (`/shopping`, `modules/shopping/`): la IA (`shopping-gaps@1`) propone 5-8 básicos con rango de precio en COP y tiendas; el **código** calcula en cada lectura cuántas pintas completas nuevas abre cada idea con el clóset ACTIVO de hoy (o cuántas complementa, para chaquetas, accesorios y otros zapatos) y las reparte por mes desde el actual. Se reserva el precio máximo; si el rango empieza dentro del presupuesto pero termina fuera, va con tope (el mes entero, "búscalo hasta…"). Lo comprado este mes descuenta. Vender o regalar prendas cambia la lista sola.
+- *¿Lo compro?* (`/shopping/check`, `buy-filter@1`): foto o captura (hasta 3) + precio/tienda opcionales. La IA identifica la prenda, si favorece, si repite algo y los usos al año; el código calcula con qué combina, pintas nuevas, costo por uso y lo que queda del mes. Reglas del código encima de la IA: combina con < 3 (o con ninguna, en clósets chicos) → no comprar; "comprar" que pasa lo que queda del mes → esperar descuento. "La compré" la anota y descuenta; "Agregar a mi lista".
+- Presupuesto editable desde Compras.
+- Pruebas: `smoke:shopping` (base real + IA, camiseta dibujada), `e2e:shopping` (Chrome + IA).
+
 ## Fase 6 · Virtual try-on — preliminar
 
 - Integración con el proveedor elegido ([06](06-virtual-try-on.md)), pregeneración de las 3 siguientes tarjetas, tope diario, caché por `(outfit, foto, tipo)`.

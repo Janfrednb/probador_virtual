@@ -25,7 +25,9 @@ export type AiTask =
   | "plan_week"
   | "analyze_garment"
   | "chat"
-  | "recreate_look";
+  | "recreate_look"
+  | "shopping_gaps"
+  | "buy_filter";
 
 export type AiEffort = "low" | "medium" | "high";
 

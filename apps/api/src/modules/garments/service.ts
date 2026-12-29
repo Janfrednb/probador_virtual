@@ -19,6 +19,7 @@ import { activateGarment } from "./activate.ts";
 import { claimExistingCode } from "./codes.ts";
 import { enqueue } from "../jobs/queue.ts";
 import { TAG_JOB } from "./tagging.ts";
+import { changeBaseCategory, resolveCustomCategory } from "../categories/categories.ts";
 
 export const CreateGarmentsSchema = z.object({
   items: z
@@ -26,6 +27,8 @@ export const CreateGarmentsSchema = z.object({
       z.object({
         photoPath: z.string().max(200),
         category: z.enum(GARMENT_CATEGORIES),
+        /** Categoría propia ("Buzos tejidos"); su tipo base manda sobre `category`. */
+        customCategoryId: z.uuid().optional(),
         /** Opcional: importar un código que ya usas (C14). Si no, se asigna el siguiente. */
         code: z.string().trim().max(10).optional(),
         /** Fotos extra de la misma prenda (espalda, detalle): hasta MAX_GARMENT_PHOTOS − 1. */
@@ -51,6 +54,7 @@ export const GARMENT_LIST_SELECT = {
   code: true,
   name: true,
   category: true,
+  customCategoryId: true,
   status: true,
   photoPath: true,
   extraPhotoPaths: true,
@@ -171,7 +175,13 @@ export async function createGarments(
 
 export const ConfirmGarmentsSchema = z.object({
   items: z
-    .array(z.object({ id: z.uuid(), category: z.enum(GARMENT_CATEGORIES) }))
+    .array(
+      z.object({
+        id: z.uuid(),
+        category: z.enum(GARMENT_CATEGORIES),
+        customCategoryId: z.uuid().nullable().optional(),
+      }),
+    )
     .min(1)
     .max(100),
 });
@@ -196,7 +206,22 @@ export async function confirmGarments(db: PrismaClient, userId: string, rawInput
       results.push({ id: item.id, ok: false, code: null });
       continue;
     }
-    await activateGarment(db, item.id, item.category);
+    let category = item.category;
+    if (item.customCategoryId) {
+      const c = await resolveCustomCategory(db, userId, item.customCategoryId);
+      category = c.base;
+      await db.garment.update({ where: { id: item.id }, data: { customCategoryId: c.id } });
+    } else if (item.customCategoryId === null) {
+      await db.garment.update({ where: { id: item.id }, data: { customCategoryId: null } });
+    }
+    await activateGarment(db, item.id, category);
+    // Si la categoría propia era de otro tipo (la IA o el usuario la cambió), se le quita.
+    const after = await db.garment.findUniqueOrThrow({
+      where: { id: item.id },
+      select: { category: true, customCategory: { select: { base: true } } },
+    });
+    if (after.customCategory && after.customCategory.base !== after.category)
+      await db.garment.update({ where: { id: item.id }, data: { customCategoryId: null } });
     const g = await db.garment.findUniqueOrThrow({
       where: { id: item.id },
       select: { code: true },
@@ -261,12 +286,17 @@ async function createOne(
   item: {
     photoPath: string;
     category: GarmentCategory;
+    customCategoryId?: string;
     code?: string;
     name?: string;
     extraPhotoPaths?: string[];
   },
 ): Promise<CreateResult> {
   try {
+    if (item.customCategoryId) {
+      const c = await resolveCustomCategory(db, userId, item.customCategoryId);
+      item = { ...item, category: c.base };
+    }
     const garment = await db.$transaction(
       async (tx) => {
         const code = item.code
@@ -277,6 +307,7 @@ async function createOne(
             userId,
             code,
             category: item.category,
+            customCategoryId: item.customCategoryId ?? null,
             photoPath: item.photoPath,
             name: item.name ?? null,
             extraPhotoPaths: item.extraPhotoPaths ?? [],
@@ -417,6 +448,10 @@ export const UpdateGarmentSchema = z
     subcategory: optText(60),
     primaryColor: optText(40).transform((v) => v?.toLowerCase() ?? null),
     fit: z.enum(GARMENT_FITS).nullable(),
+    /** Cambiar de tipo (chaqueta que quedó como pantalón): recibe un código nuevo. */
+    category: z.enum(GARMENT_CATEGORIES),
+    /** Categoría propia; null la quita. Si es de otro tipo, la prenda cambia de tipo. */
+    customCategoryId: z.uuid().nullable(),
   })
   .partial()
   .strict();
@@ -431,13 +466,22 @@ export async function updateGarment(
   id: string,
   rawInput: unknown,
 ) {
-  const data = UpdateGarmentSchema.parse(rawInput);
+  const { category, customCategoryId, ...data } = UpdateGarmentSchema.parse(rawInput);
   await getGarment(db, storage, userId, id); // 404 si no es suya
   const touchesTags = TAG_FIELDS.some((f) => f in data);
   await db.garment.update({
     where: { id },
     data: { ...data, ...(touchesTags ? { tagsSource: "MANUAL" as const } : {}) },
   });
+  if (customCategoryId) {
+    const c = await resolveCustomCategory(db, userId, customCategoryId);
+    await changeBaseCategory(db, userId, id, c.base);
+    await db.garment.update({ where: { id }, data: { customCategoryId: c.id } });
+  } else {
+    if (customCategoryId === null)
+      await db.garment.update({ where: { id }, data: { customCategoryId: null } });
+    if (category) await changeBaseCategory(db, userId, id, category);
+  }
   return getGarment(db, storage, userId, id);
 }
 

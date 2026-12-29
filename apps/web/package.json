@@ -17,7 +17,8 @@
     "e2e:garment-manage": "node scripts/e2e-garment-manage.mjs",
     "e2e:garment-photos": "node scripts/e2e-garment-photos.mjs",
     "e2e:probador": "node scripts/e2e-probador.mjs",
-    "e2e:rotation": "node scripts/e2e-rotation.mjs"
+    "e2e:rotation": "node scripts/e2e-rotation.mjs",
+    "e2e:categories": "node scripts/e2e-categories.mjs"
   },
   "dependencies": {
     "@pv/shared": "workspace:*",

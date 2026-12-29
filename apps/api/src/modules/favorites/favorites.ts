@@ -15,6 +15,8 @@ import { AiRefusalError, runStructured, type AiDeps } from "../ai/service.ts";
 import { AiQuotaError, colombiaDayStart } from "../ai/usage.ts";
 import { PermanentJobError, enqueue } from "../jobs/queue.ts";
 import { ensureOutfit } from "../outfits/outfits.ts";
+import { withThumbs } from "../rotation/urls.ts";
+import type { Recreation } from "./inspiration.ts";
 
 export const FAVORITE_LOOK_JOB = "favorite.analyze";
 export const FAVORITE_TASTES_JOB = "favorite.summarize";
@@ -318,6 +320,39 @@ export async function listFavorites(db: PrismaClient, storage: StorageClient, us
         3600,
       )
     : new Map<string, string>();
+  // Prendas de "algo parecido con mi clóset", con miniatura.
+  const recIds = [
+    ...new Set(
+      looks.flatMap(
+        (l) =>
+          (l.recreation as { outfits?: { garmentIds: string[] }[] } | null)?.outfits?.flatMap(
+            (o) => o.garmentIds,
+          ) ?? [],
+      ),
+    ),
+  ];
+  const recGarments = recIds.length
+    ? new Map(
+        (
+          await withThumbs(
+            storage,
+            await db.garment.findMany({
+              where: { userId, id: { in: recIds } },
+              select: {
+                id: true,
+                code: true,
+                name: true,
+                category: true,
+                subcategory: true,
+                primaryColor: true,
+                photoPath: true,
+                cutoutPath: true,
+              },
+            }),
+          )
+        ).map((g) => [g.id, g]),
+      )
+    : new Map();
   const summarizing = await db.job.count({
     where: { userId, type: FAVORITE_TASTES_JOB, status: { in: ["PENDING", "PROCESSING"] } },
   });
@@ -329,6 +364,17 @@ export async function listFavorites(db: PrismaClient, storage: StorageClient, us
       createdAt: l.createdAt,
       photoUrl: urls.get(l.photoPath) ?? null,
       result: l.result as FavoriteLookResult | null,
+      sourceUrl: l.sourceUrl,
+      recreationStatus: l.recreationStatus,
+      recreation: l.recreation
+        ? {
+            ...(l.recreation as unknown as Recreation),
+            outfits: (l.recreation as unknown as Recreation).outfits.map((o) => ({
+              ...o,
+              garments: o.garmentIds.flatMap((gid) => recGarments.get(gid) ?? []),
+            })),
+          }
+        : null,
     })),
     // Solo si ya hay resumen de favoritas: lo del probador solo (swipes) no es un resumen.
     tastes: (profile?.learnedTastes as Partial<LearnedTastes> | null)?.fuente

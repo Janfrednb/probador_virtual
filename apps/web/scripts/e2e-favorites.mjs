@@ -160,7 +160,7 @@ try {
   await page.evaluate((k, s) => localStorage.setItem(k, JSON.stringify(s)), storageKey, session);
 
   await page.goto(`${WEB}/me/style`, { waitUntil: "networkidle0" });
-  await clickText("Mis pintas favoritas");
+  await clickText("Inspiración");
   const input = await page.waitForSelector("input[type=file][multiple]");
   const t0 = Date.now();
   await input.uploadFile(
@@ -174,7 +174,7 @@ try {
   );
   await shot("1-gustos");
   const text = await page.evaluate(() => document.querySelector("main")?.innerText ?? "");
-  check(/Tus fotos \(2\)/.test(text), "las 2 fotos aparecen analizadas");
+  check(/Todas \(2\)/.test(text), "las 2 fotos aparecen analizadas");
   check(/\bC1\b/.test(text) && /\bP1\b/.test(text), "prendas enlazadas a sus códigos (C1, P1)");
 
   await clickText("Editar este resumen");

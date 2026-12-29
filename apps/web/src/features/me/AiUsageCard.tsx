@@ -11,6 +11,8 @@ const TASK_LABELS: Record<string, string> = {
   matches: "Probador",
   plan_week: "Plan semanal",
   analyze_garment: "Prendas olvidadas",
+  chat: "Chat con el asesor",
+  recreate_look: "Inspiración",
 };
 
 /** Uso de la IA (2.13): cuántas veces hoy frente al tope y costo estimado del mes. */

@@ -16,6 +16,8 @@ export interface Garment {
   /** Nombre o descripción que puso la persona. */
   name: string | null;
   category: GarmentCategory | null;
+  /** Categoría propia ("Buzos tejidos"), si la tiene. */
+  customCategoryId: string | null;
   status: GarmentStatus;
   /** Etiquetado con IA (2.4). */
   tagStatus: TagStatus;
@@ -70,6 +72,9 @@ export interface GarmentPatch {
   subcategory?: string | null;
   primaryColor?: string | null;
   fit?: GarmentFit | null;
+  /** Cambiar de tipo: recibe código nuevo. */
+  category?: GarmentCategory;
+  customCategoryId?: string | null;
 }
 
 export type CreateGarmentResult =
@@ -124,13 +129,16 @@ export function useReview() {
 export function useConfirmGarments() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (items: { id: string; category: GarmentCategory }[]) =>
+    mutationFn: (
+      items: { id: string; category: GarmentCategory; customCategoryId?: string | null }[],
+    ) =>
       api<{ results: { id: string; ok: boolean; code: string | null }[] }>("/v1/garments/confirm", {
         method: "POST",
         body: JSON.stringify({ items }),
       }),
     onSuccess: (_r, items) => {
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY }); // incluye REVIEW_KEY
+      void queryClient.invalidateQueries({ queryKey: ["categories"] });
       for (const { id } of items) void queryClient.invalidateQueries({ queryKey: detailKey(id) });
     },
   });
@@ -144,6 +152,7 @@ export function useTagPending() {
     onSuccess: () => {
       watchTagging();
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["categories"] });
     },
   });
 }
@@ -169,6 +178,7 @@ export function useSetGarmentStatus(id: string) {
       queryClient.setQueryData(detailKey(id), g);
       // Puede entrar o salir del inventario activo: se recargan las dos listas.
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["categories"] });
     },
   });
 }
@@ -228,6 +238,8 @@ export function useUpdateGarment(id: string) {
       queryClient.setQueryData<Garment[]>(GARMENTS_KEY, (list) =>
         list?.map((x) => (x.id === id ? { ...x, ...g } : x)),
       );
+      // Los conteos de "Mis categorías" cambian si la prenda se movió.
+      void queryClient.invalidateQueries({ queryKey: ["categories"] });
     },
   });
 }
@@ -270,6 +282,7 @@ export function useGarmentPhotos(id: string) {
       // La IA vuelve a etiquetar con las fotos nuevas: el listado se refresca mientras tanto.
       watchTagging();
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["categories"] });
     },
   });
 }
@@ -290,6 +303,7 @@ export function useDeleteGarments() {
       );
       for (const id of deleted) queryClient.removeQueries({ queryKey: detailKey(id) });
       void queryClient.invalidateQueries({ queryKey: GARMENTS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["categories"] });
     },
   });
 }
@@ -313,6 +327,7 @@ export function createGarments(
   items: {
     photoPath: string;
     category: GarmentCategory;
+    customCategoryId?: string;
     code?: string;
     name?: string;
     extraPhotoPaths?: string[];

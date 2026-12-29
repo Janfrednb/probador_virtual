@@ -88,6 +88,13 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 - *Estadísticas* (`/stats`): más usadas, prendas llave (en ≥ 2 pintas con ♥ o usadas), huérfanas (combinan con < 3), nunca registradas, costo por uso.
 - Pruebas: `smoke:rotation` (base real + IA con camisa dibujada), `e2e:rotation` (Chrome).
 
+## Ajustes antes de la Fase 5 (2026-12-29)
+
+- **Categorías propias** desde la app (Mi clóset → "+ Nueva categoría"): nombre libre + tipo base. Conservan el prefijo del código del tipo; mover una prenda a otro tipo le da código nuevo (P7 → Ch3). Borrar la categoría no borra prendas.
+- **Etiquetado experto** (tag-garment@4): pistas de estructura para no confundir chaquetas con pantalones; la categoría elegida es una pista fuerte.
+- **Tu asesor (chat)**: propone pintas (guardables) y cambios que se aplican con un toque: recordar algo, no combinar dos prendas, variedad (también aplicada en código).
+- **Inspiración**: fotos de Pinterest/redes/propias, enlaces (solo https a direcciones públicas) o "Compartir" desde otra app; "Armar algo parecido con mi clóset".
+
 ## Fase 5 · Compras — preliminar
 
 - Filtro antes de comprar (foto o captura).

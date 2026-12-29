@@ -11,6 +11,7 @@ import {
 } from "@pv/shared";
 import { useDeleteGarments, useGarments, type Garment } from "./garments.ts";
 import { GarmentThumb } from "./GarmentThumb.tsx";
+import { useCategories } from "./categories.ts";
 
 /** Filtros en la URL (?status=&color=&fit=): sobreviven a ir al detalle y volver. */
 type FilterKey = "status" | "color" | "fit";
@@ -22,7 +23,9 @@ const valueOf: Record<FilterKey, (g: Garment) => string | null> = {
 };
 
 export function CategoryPage() {
-  const { category } = useParams();
+  const { category, customId } = useParams();
+  const cats = useCategories();
+  const custom = customId ? cats.data?.find((c) => c.id === customId) : undefined;
   const [params, setParams] = useSearchParams();
   const garments = useGarments();
   const del = useDeleteGarments();
@@ -43,12 +46,19 @@ export function CategoryPage() {
     setConfirm(false);
   };
 
-  const valid = GARMENT_CATEGORIES.includes(category as GarmentCategory);
-  const cat = category as GarmentCategory;
+  const valid = customId
+    ? cats.isPending || !!custom
+    : GARMENT_CATEGORIES.includes(category as GarmentCategory);
+  const cat = (custom?.base ?? category) as GarmentCategory;
   const all = useMemo(
-    () => garments.data?.filter((g) => g.category === cat) ?? [],
-    [garments.data, cat],
+    () =>
+      garments.data?.filter((g) =>
+        customId ? g.customCategoryId === customId : g.category === cat,
+      ) ?? [],
+    [garments.data, cat, customId],
   );
+  // En el tipo base se ofrecen sus categorías propias como atajo.
+  const subs = customId ? [] : (cats.data?.filter((c) => c.base === cat) ?? []);
 
   const active = (k: FilterKey) => params.get(k);
   const items = all.filter((g) =>
@@ -86,7 +96,9 @@ export function CategoryPage() {
         ← Mi clóset
       </Link>
       <div className="mt-2 flex items-baseline justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">{CATEGORY_LABELS[cat]}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {custom?.name ?? (customId ? "…" : CATEGORY_LABELS[cat])}
+        </h1>
         <span className="flex items-baseline gap-3">
           {garments.data && (
             <span className="text-sm opacity-60">
@@ -104,6 +116,27 @@ export function CategoryPage() {
           )}
         </span>
       </div>
+      {custom && (
+        <p className="text-xs opacity-60">
+          Tipo: {CATEGORY_LABELS[custom.base]} ·{" "}
+          <Link to="/closet/categories" className="underline">
+            editar
+          </Link>
+        </p>
+      )}
+      {subs.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {subs.map((c) => (
+            <Link
+              key={c.id}
+              to={`/closet/k/${c.id}`}
+              className="rounded-full bg-arena px-3 py-1 text-xs"
+            >
+              {c.name} · {c.count}
+            </Link>
+          ))}
+        </div>
+      )}
 
       {(statusOpts.length > 1 || colorOpts.length > 0 || fitOpts.length > 0) && (
         <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
@@ -203,7 +236,7 @@ export function CategoryPage() {
         </div>
       ) : (
         <Link
-          to={`/closet/add?category=${cat}`}
+          to={`/closet/add?category=${cat}${custom ? `&k=${custom.id}` : ""}`}
           className="fixed inset-x-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] mx-auto block max-w-md rounded-full bg-carbon py-3.5 text-center text-sm font-medium text-hueso shadow-lg"
         >
           + Agregar a {CATEGORY_LABELS[cat].toLowerCase()}

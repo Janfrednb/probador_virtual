@@ -17,12 +17,52 @@ import { NavigationRoute, registerRoute } from "workbox-routing";
 import { CacheFirst } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
-import { GARMENT_PHOTOS_CACHE, GARMENT_THUMBS_CACHE } from "./lib/cacheNames.ts";
+import { GARMENT_PHOTOS_CACHE, GARMENT_THUMBS_CACHE, SHARE_CACHE } from "./lib/cacheNames.ts";
 
 declare const self: ServiceWorkerGlobalScope;
 
 void self.skipWaiting();
 clientsClaim();
+
+/**
+ * "Compartir" desde otra app (Pinterest, Instagram, la galería) → Probador (Web Share Target).
+ * El sistema hace POST con las imágenes o el enlace; se guardan en un caché temporal y se abre
+ * Inspiración, que los sube (con la sesión de la página) y borra el caché.
+ */
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "POST" || url.pathname !== "/share-target") return;
+  event.respondWith(
+    (async () => {
+      try {
+        const form = await event.request.formData();
+        const cache = await caches.open(SHARE_CACHE);
+        await Promise.all((await cache.keys()).map((k) => cache.delete(k)));
+        const files = form
+          .getAll("images")
+          .filter((f): f is File => f instanceof File && f.type.startsWith("image/"))
+          .slice(0, 10);
+        await Promise.all(
+          files.map((f, i) =>
+            cache.put(
+              `/shared/file-${i}`,
+              new Response(f, {
+                headers: { "Content-Type": f.type, "X-Name": encodeURIComponent(f.name) },
+              }),
+            ),
+          ),
+        );
+        const text = [form.get("url"), form.get("text"), form.get("title")]
+          .filter((v): v is string => typeof v === "string")
+          .join(" ");
+        if (text) await cache.put("/shared/text", new Response(text.slice(0, 4000)));
+      } catch {
+        // Si algo falla, igual se abre Inspiración (vacía).
+      }
+      return Response.redirect("/favorites?shared=1", 303);
+    })(),
+  );
+});
 
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();

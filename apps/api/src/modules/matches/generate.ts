@@ -1,3 +1,4 @@
+import { loadPrefs, pairRules } from "../chat/prefs.ts";
 import { z } from "zod";
 import type { Occasion, PrismaClient } from "@prisma/client";
 import {
@@ -143,6 +144,30 @@ export function validatePicks(
   return { picks, problems };
 }
 
+/** Prendas que no cuentan para la variedad: suele haber pocas y repetirlas no cansa. */
+const FREE_REPEAT = new Set(["SHOES", "ACCESSORY"]);
+
+/**
+ * Variedad (pedido en el chat: "me muestra la misma prenda en 3 pintas"): en orden, deja solo
+ * las pintas cuyas prendas no pasen de `max` apariciones (contando las de `used`, lo que ya
+ * está en la pila sin votar). Zapatos y accesorios no cuentan.
+ */
+export function limitRepeats<T extends { garments: MatchGarment[] }>(
+  picks: T[],
+  max: number,
+  used: Map<string, number> = new Map(),
+): T[] {
+  const count = new Map(used);
+  const out: T[] = [];
+  for (const p of picks) {
+    const counted = p.garments.filter((g) => !FREE_REPEAT.has(g.category));
+    if (counted.some((g) => (count.get(g.id) ?? 0) >= max)) continue;
+    for (const g of counted) count.set(g.id, (count.get(g.id) ?? 0) + 1);
+    out.push(p);
+  }
+  return out;
+}
+
 /** Instrucción con filtros, votos y candidatos (va después de PERFIL e INVENTARIO). */
 export function matchesInstruction(
   filters: MatchFilters,
@@ -150,6 +175,7 @@ export function matchesInstruction(
   tastes: { gusta: string[]; noGusta: string[] },
   want: number,
   now: Date,
+  maxRepeat = 2,
 ): string {
   const f = [
     filters.occasion ? `ocasión: ${MATCH_OCCASION_LABELS[filters.occasion].toLowerCase()}` : null,
@@ -173,6 +199,7 @@ export function matchesInstruction(
     ),
     "",
     `Elige hasta ${want} pintas en "outfits", en el orden en que se las mostrarías.`,
+    `Variedad: cada prenda (salvo zapatos y accesorios) en máximo ${maxRepeat} de las pintas que elijas. Prefiere devolver menos a repetir.`,
   ].join("\n");
 }
 
@@ -221,9 +248,14 @@ export async function loadStyleConstraints(db: PrismaClient, userId: string) {
   const avoidColors = (Array.isArray(evitar) ? evitar : []).flatMap((c) =>
     typeof c?.nombre === "string" && c.nombre ? [c.nombre] : [],
   );
+  const prefs = await loadPrefs(db, userId);
   return {
-    rules: rules.filter((r) => r && typeof r.tipo === "string" && Array.isArray(r.params)),
+    rules: [
+      ...rules.filter((r) => r && typeof r.tipo === "string" && Array.isArray(r.params)),
+      ...(pairRules(prefs) as MatchRule[]),
+    ],
     avoidColors,
+    maxRepeat: prefs.maxRepeat,
   };
 }
 
@@ -255,7 +287,7 @@ export async function generateDeck(
     });
     return { created: 0, source: "none" };
   }
-  const { rules, avoidColors } = await loadStyleConstraints(db, userId);
+  const { rules, avoidColors, maxRepeat } = await loadStyleConstraints(db, userId);
   const samples = await loadSwipeSamples(db, userId);
   const affinity = computeAffinity(samples, now);
 
@@ -265,6 +297,14 @@ export async function generateDeck(
     select: { outfit: { select: { signature: true } } },
   });
   const exclude = new Set(shown.map((c) => c.outfit.signature));
+  // Variedad: cuántas veces sale ya cada prenda en lo que queda sin votar de esta pila.
+  const pending = await db.matchCard.findMany({
+    where: { userId, filterKey: key, swipedAt: null },
+    select: { outfit: { select: { items: { select: { garmentId: true } } } } },
+  });
+  const used = new Map<string, number>();
+  for (const c of pending)
+    for (const i of c.outfit.items) used.set(i.garmentId, (used.get(i.garmentId) ?? 0) + 1);
 
   const candidates = generateCandidates({
     garments,
@@ -305,6 +345,7 @@ export async function generateDeck(
         summarizeAffinity(affinity, codeOf, now),
         want,
         now,
+        maxRepeat,
       ),
       schema: MatchesResultSchema,
       effort: "medium",
@@ -318,26 +359,30 @@ export async function generateDeck(
       needShoes,
       forgotten: !!filters.forgotten,
       now,
-    }).picks.slice(0, want);
+    }).picks;
+    picks = limitRepeats(picks, maxRepeat, used).slice(0, want);
   } catch (err) {
     console.warn(`[matches] sin IA para esta tanda: ${(err as Error).message}`);
     source = "rules";
   }
-  // Si la IA devolvió pocas (o nada), se completa con las mejores del código.
+  // Si la IA devolvió pocas (o nada), se completa con las mejores del código: primero
+  // respetando la variedad y, si el clóset es chico, sin ella.
   if (picks.length < Math.min(3, want)) {
-    const taken = new Set(picks.map((p) => p.signature));
-    for (const c of candidates) {
-      if (picks.length >= want) break;
-      if (taken.has(c.signature)) continue;
-      picks.push({
+    const rest: Pick[] = candidates
+      .filter((c) => !picks.some((p) => p.signature === c.signature))
+      .map((c) => ({
         ...c,
         name: null,
         explanation: null,
         protagonist: null,
         swapNote: null,
-        source: "rules",
-      });
-    }
+        source: "rules" as const,
+      }));
+    const varied = limitRepeats([...picks, ...rest], maxRepeat, used).slice(0, want);
+    picks =
+      varied.length >= Math.min(3, want)
+        ? varied
+        : [...varied, ...rest.filter((r) => !varied.includes(r))].slice(0, Math.min(3, want));
     if (picks.every((p) => p.source === "rules")) source = "rules";
   }
 

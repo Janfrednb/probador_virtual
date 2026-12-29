@@ -31,6 +31,8 @@ import { WeekPage } from "../features/week/WeekPage.tsx";
 import { TodayPage } from "../features/rotation/TodayPage.tsx";
 import { RotationPage } from "../features/rotation/RotationPage.tsx";
 import { StatsPage } from "../features/rotation/StatsPage.tsx";
+import { CategoriesPage } from "../features/closet/CategoriesPage.tsx";
+import { ChatPage } from "../features/chat/ChatPage.tsx";
 
 export function App() {
   const session = useSession();
@@ -61,6 +63,22 @@ export function App() {
               element={
                 <RequireOnboarding>
                   <ClosetPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/closet/k/:customId"
+              element={
+                <RequireOnboarding>
+                  <CategoryPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/closet/categories"
+              element={
+                <RequireOnboarding>
+                  <CategoriesPage />
                 </RequireOnboarding>
               }
             />
@@ -152,6 +170,15 @@ export function App() {
                 </RequireOnboarding>
               }
             />
+            <Route
+              path="/chat"
+              element={
+                <RequireOnboarding>
+                  <ChatPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route path="/inspiration" element={<Navigate to="/favorites" replace />} />
             <Route
               path="/week"
               element={

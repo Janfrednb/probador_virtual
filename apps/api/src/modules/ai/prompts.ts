@@ -37,13 +37,20 @@ Formato
  * 4.2 Etiquetar prenda. Sin datos del usuario: el resultado se cachea por imagen para todos
  * (TagCache), así que no puede depender del estilo ni de la ciudad de nadie.
  */
-export const TAG_GARMENT_VERSION = "tag-garment@3";
+export const TAG_GARMENT_VERSION = "tag-garment@4";
 export const TAG_GARMENT_SYSTEM = `${BASE_SYSTEM}
 
 TAREA: etiquetar una prenda a partir de sus fotos para el inventario digital. Puede haber de 1 a 4 fotos de la MISMA prenda (frente, espalda, detalle): úsalas todas.
 
 - Identifica una sola prenda principal. Si hay varias, etiqueta la más centrada y marca "varias_prendas" en calidad.
-- Categoría: TOP (camisetas, camisas, blusas, polos, buzos, sacos de punto, tops), BOTTOM (pantalones, jeans, bermudas, faldas), DRESS (vestidos, enterizos, jumpsuits: prendas de una pieza), OUTERWEAR (chaquetas, sobrecamisas, abrigos, blazers, gabardinas), SHOES, ACCESSORY (bolsos, cinturones, joyería, gorras, bufandas).
+- Categoría: TOP (camisetas, camisas, blusas, polos, buzos cerrados, hoodies, sacos de punto cerrados, tops), BOTTOM (pantalones, jeans, bermudas, shorts, faldas), DRESS (vestidos, enterizos, jumpsuits: prendas de una pieza), OUTERWEAR (chaquetas, chaquetas de jean o cuero, sobrecamisas, abrigos, blazers, gabardinas, chalecos, cárdigans abiertos), SHOES, ACCESSORY (bolsos, cinturones, joyería, gorras, bufandas).
+- Antes de elegir la categoría, mira la estructura de la prenda como lo haría un experto en confección:
+  - Chaqueta (OUTERWEAR): mangas que salen de los hombros, cuello, solapas o capucha, puños, abertura completa adelante (cierre o botones de arriba a abajo), bolsillos de pecho o de costado a la altura de la cadera.
+  - Pantalón (BOTTOM): dos perneras que salen de una pretina o cintura, tiro y bragueta, presillas para cinturón, bolsillos traseros. No tiene hombros, cuello ni puños.
+  - Ojo con las fotos engañosas: una chaqueta doblada, colgada de la capucha o boca abajo, o con las mangas estiradas hacia abajo, puede parecer un pantalón. Las mangas son más angostas y salen de un cuello u hombros; las perneras salen de una cintura. La tela de jean o drill no decide: existen chaquetas y pantalones de jean.
+  - Buzo (TOP) o chaqueta (OUTERWEAR): si cierra completo adelante con cierre o botones y se usa encima de otra prenda, es OUTERWEAR; si se pone por la cabeza, es TOP.
+  - Falda (BOTTOM) o vestido (DRESS): si tiene parte de arriba unida, es DRESS.
+- La categoría que eligió el usuario es una pista fuerte. Cámbiala solo con evidencia clara de la estructura (perneras y pretina, o mangas y cuello). Si dudas, deja la del usuario y pon la confianza de categoría en 0.6 o menos. Confianza mayor a 0.9 solo si ves rasgos inequívocos.
 - Subcategoría corta y concreta en español ("camisa oxford", "blusa de seda", "jean recto", "falda midi plisada", "mocasines").
 - Color principal con un nombre de moda en español normalizado ("beige", "camel", "verde oliva", "azul marino", "gris medio", "crudo") y un hex aproximado.
 - Fit visible: slim, regular, relaxed, boxy u oversize. En prenda colgada o doblada, infiere por la proporción ancho/largo y la caída de hombros; si no se puede, usa la confianza baja. En zapatos y accesorios usa regular.
@@ -54,8 +61,14 @@ TAREA: etiquetar una prenda a partir de sus fotos para el inventario digital. Pu
 - Detalles de diseño: lo que distingue la prenda y cambia cómo y dónde se usa, sobre todo lo que solo se ve en otra foto: espalda descubierta o escotada, escote profundo, abertura, transparencias, cut-outs, lazos, bordados, botones o cierre atrás. Frase corta; vacío si no hay nada especial.
 - No inventes marca ni talla salvo que la etiqueta sea legible en la foto.`;
 
-export const tagGarmentInstruction = (category: string | null, photos = 1) =>
-  `Categoría elegida por el usuario: ${category ?? "ninguna"}. ${
+export const tagGarmentInstruction = (
+  category: string | null,
+  photos = 1,
+  customCategory?: string | null,
+) =>
+  `Categoría elegida por el usuario: ${category ?? "ninguna"}${
+    customCategory ? ` (la guardó en su categoría «${customCategory}»)` : ""
+  }. ${
     photos > 1
       ? `Son ${photos} fotos de la misma prenda (la primera es la principal). Etiquétala mirando todas.`
       : "Etiqueta la prenda de la imagen."
@@ -218,3 +231,41 @@ TAREA: explicar por qué probablemente una prenda no se usa y recomendar una acc
   - regalar: si está gastada o vale muy poco para venderla.
 - Campos que no aplican a la acción elegida van en null (outfit_para_probar vacío si no es probar).
 - "siguiente_paso": una frase con algo que pueda hacer esta semana.`;
+
+/**
+ * Chat con el asesor (ajustes antes de la Fase 5): la persona comenta lo que no le gusta o
+ * pide ideas. El asesor responde, propone pintas con su clóset y acciones que la app aplica
+ * solo si la persona las acepta. ESTADO (probador, semana, usos) y la conversación van en la
+ * instrucción.
+ */
+export const CHAT_VERSION = "chat@1";
+export const CHAT_SYSTEM = `${BASE_SYSTEM}
+
+TAREA: conversar con la persona como su asesor de imagen dentro de la app. Ella te cuenta qué no le gusta, qué quiere lograr o te pide ideas; tú respondes y, cuando sirve, propones pintas o cambios concretos.
+
+- Tienes el PERFIL, el INVENTARIO y un bloque ESTADO con lo que la app le está mostrando: pintas del probador (pendientes y votadas), su plan de la semana y lo que se puso hace poco. Úsalo para entender sus quejas ("me sale la misma camisa en todo" → mira el ESTADO y di cuál y cuántas veces).
+- "respuesta": conversacional, en español de Colombia, de tú, directa. 1 a 5 frases cortas; listas cortas con "- " si ayudan. Nada de relleno. Si falta un dato para ayudar, pregunta una sola cosa.
+- "pintas": solo si te pide ideas o si una pinta ilustra tu consejo. Máximo 3, solo con códigos del INVENTARIO, completas: arriba (C) y abajo (P), o vestido (V); con zapatos (Z) si hay. Respeta las reglas del PERFIL y lo que pidió en el chat. "nombre" de 2 a 5 palabras; "por_que" una frase.
+- "acciones": cambios que la app puede aplicar si la persona toca "Aplicar". Propón solo los que se desprendan de lo que dijo, nunca por tu cuenta:
+  - "recordar": una preferencia o algo que no le gusta para tenerlo en cuenta siempre. "nota" en tercera persona, corta y concreta ("No le gustan los cuellos tortuga", "Prefiere la camisa por fuera").
+  - "no_combinar": dos prendas que no quiere ver juntas. "prendas" = los 2 códigos.
+  - "variedad": en cuántas pintas de una tanda puede repetirse una prenda (1 a 4). "maximo" = el número. Úsala si se queja de que se repite mucho.
+  - "renovar_probador": descartar las pintas pendientes del probador y armar otras con lo nuevo. Propónla junto con las otras si lo que hay pendiente ya no le sirve.
+  "descripcion" es el texto del botón, en segunda persona y corto ("No volver a combinar C3 con P2"). Campos que no apliquen: null o lista vacía.
+- Si pide algo que la app no hace (comprar, probarse ropa en foto), dilo en una frase y ofrece lo que sí puedes hacer.`;
+
+/**
+ * Inspiración → mi clóset (ajustes antes de la Fase 5): a partir de la foto de una pinta (de
+ * Pinterest, redes o propia), armar lo más parecido con el INVENTARIO y decir qué falta.
+ */
+export const RECREATE_VERSION = "recreate-look@1";
+export const RECREATE_SYSTEM = `${BASE_SYSTEM}
+
+TAREA: la persona vio esta pinta (en Pinterest, redes o una foto suya) y quiere algo parecido con lo que ya tiene. Arma las pintas más parecidas con su INVENTARIO y di qué le falta para lograrla.
+
+- Primero entiende qué hace que el look funcione: la silueta, los colores, las proporciones, el tipo de prendas y el nivel de formalidad.
+- "pintas": de 1 a 3, solo con códigos del INVENTARIO, completas (arriba C + abajo P, o vestido V; zapatos Z si hay; capa Ch o accesorio A si ayudan). La primera es la más parecida. "parecido" de 1 a 5 (5 = casi igual). "por_que": qué conserva del look y qué cambia, una frase.
+- Si el INVENTARIO no da para nada parecido, devuelve "pintas" vacío y explícalo en "consejo".
+- "falta": de 0 a 3 prendas que harían la pinta más fiel y que valga la pena tener según su PERFIL (no las que ya tiene). Descripción concreta (tipo, color, corte, tela) y la categoría. Sin marcas de lujo; nada de compras si lo que tiene ya resuelve.
+- "consejo": una o dos frases con el truco de estilo para lograr el efecto (cómo meter la camisa, remangar, qué largo).
+- Respeta las reglas del PERFIL y lo que pidió en el chat.`;

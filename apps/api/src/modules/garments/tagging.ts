@@ -146,7 +146,10 @@ async function settleCategory(db: PrismaClient, garmentId: string): Promise<void
 }
 
 async function applyTags(deps: TagDeps, garmentId: string): Promise<"ai" | "cache" | "skipped"> {
-  const g = await deps.db.garment.findUnique({ where: { id: garmentId } });
+  const g = await deps.db.garment.findUnique({
+    where: { id: garmentId },
+    include: { customCategory: { select: { name: true } } },
+  });
   if (!g || g.status === "SOLD" || g.status === "GIVEN") return "skipped";
 
   await deps.db.garment.update({ where: { id: g.id }, data: { tagStatus: "PROCESSING" } });
@@ -179,9 +182,10 @@ async function applyTags(deps: TagDeps, garmentId: string): Promise<"ai" | "cach
         mediaType: mediaTypeOf(paths[i]!),
         base64: Buffer.from(b).toString("base64"),
       })),
-      instruction: tagGarmentInstruction(g.category, photos.length),
+      instruction: tagGarmentInstruction(g.category, photos.length, g.customCategory?.name),
       schema: TagResultSchema,
-      effort: "low",
+      // medium: distinguir bien la estructura (chaqueta doblada vs pantalón) vale el costo.
+      effort: "medium",
       maxTokens: 2000,
     });
   } catch (err) {

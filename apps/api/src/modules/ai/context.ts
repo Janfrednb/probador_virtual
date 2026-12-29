@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Garment, PrismaClient, StyleProfile, User } from "@prisma/client";
 import { GARMENT_CATEGORIES, parseCode } from "@pv/shared";
+import { prefsText, readPrefs } from "../chat/prefs.ts";
 
 /**
  * ContextBuilder (2.2): arma los bloques PERFIL e INVENTARIO que van antes de la petición.
@@ -26,6 +27,8 @@ export type ProfileInput = Pick<
   | "preferredStores"
   | "declaredRules"
 > & {
+  /** Preferencias fijadas en el chat (notas, pares prohibidos, variedad). */
+  aiPrefs?: unknown;
   styleProfile: Pick<
     StyleProfile,
     | "targetStyle"
@@ -39,7 +42,13 @@ export type ProfileInput = Pick<
   > | null;
 };
 
-export type InventoryInput = { name?: string | null; designDetails?: string | null } & Pick<
+export type InventoryInput = {
+  id?: string;
+  name?: string | null;
+  designDetails?: string | null;
+  /** Categoría propia ("Buzos tejidos"). */
+  customCategory?: { name: string } | null;
+} & Pick<
   Garment,
   | "code"
   | "status"
@@ -62,7 +71,7 @@ const CLIMATE_TEXT: Record<User["climate"], string> = {
   CALIDO_HUMEDO: "cálido húmedo",
 };
 
-export function profileText(p: ProfileInput): string {
+export function profileText(p: ProfileInput, codeOf = new Map<string, string>()): string {
   const lines = ["PERFIL"];
   const add = (label: string, value: string | null | undefined) => {
     if (value) lines.push(`${label}: ${value}`);
@@ -90,6 +99,7 @@ export function profileText(p: ProfileInput): string {
     add("Gustos aprendidos", stableJson(s.learnedTastes));
     add("Resumen", clean(s.summary));
   }
+  if (p.aiPrefs) lines.push(...prefsText(readPrefs(p.aiPrefs), codeOf));
   return lines.join("\n");
 }
 
@@ -114,7 +124,14 @@ function inventoryLine(g: InventoryInput & { code: string }): string {
   return [
     g.code,
     // El nombre que puso la persona va con el tipo: "camisa oxford «la de la boda»".
-    [clean(g.subcategory), g.name ? `«${clean(g.name)}»` : null].filter(Boolean).join(" ") || null,
+    // y su categoría propia entre corchetes: "buzo de punto [Buzos tejidos]".
+    [
+      clean(g.subcategory),
+      g.name ? `«${clean(g.name)}»` : null,
+      g.customCategory ? `[${clean(g.customCategory.name)}]` : null,
+    ]
+      .filter(Boolean)
+      .join(" ") || null,
     color,
     clean(g.pattern),
     g.fit?.toLowerCase(),
@@ -134,8 +151,11 @@ export function contextBlocks(
   profile: ProfileInput,
   garments: InventoryInput[],
 ): Anthropic.Beta.BetaTextBlockParam[] {
+  const codeOf = new Map(
+    garments.flatMap((g) => (g.id && g.code && g.status === "ACTIVE" ? [[g.id, g.code]] : [])),
+  );
   return [
-    { type: "text", text: profileText(profile), cache_control: CACHE },
+    { type: "text", text: profileText(profile, codeOf), cache_control: CACHE },
     { type: "text", text: inventoryText(garments), cache_control: CACHE },
   ];
 }
@@ -149,7 +169,10 @@ export async function buildContext(db: PrismaClient, userId: string) {
     where: { id: userId },
     include: { styleProfile: true },
   });
-  const garments = await db.garment.findMany({ where: { userId, status: "ACTIVE" } });
+  const garments = await db.garment.findMany({
+    where: { userId, status: "ACTIVE" },
+    include: { customCategory: { select: { name: true } } },
+  });
   const codes = new Set(garments.flatMap((g) => (g.code ? [g.code] : [])));
   return { blocks: contextBlocks(user, garments), codes };
 }

@@ -13,6 +13,7 @@ import { useBodyPhotos } from "../photos/bodyPhotos.ts";
 import { searchByName, useGarments, useTagPending } from "./garments.ts";
 import { GarmentThumb } from "./GarmentThumb.tsx";
 import { useAlerts, useToday } from "../rotation/rotation.ts";
+import { useCategories } from "./categories.ts";
 
 export function ClosetPage() {
   const me = useMe();
@@ -20,6 +21,7 @@ export function ClosetPage() {
   const photosDone = bodyPhotos.data?.length ?? 4;
   const garments = useGarments();
   const today = useToday();
+  const cats = useCategories();
   const alerts = useAlerts();
   const wornToday = today.data?.logs.some((l) => l.daysAgo === 0) ?? false;
   const forgotten = alerts.data?.length ?? 0;
@@ -118,6 +120,23 @@ export function ClosetPage() {
           </span>
           <span aria-hidden>→</span>
         </Link>
+      )}
+
+      {total > 0 && (
+        <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+          <Link to="/chat" className="rounded-2xl bg-carbon px-4 py-3 font-medium text-hueso">
+            Tu asesor
+            <span className="block text-xs font-normal opacity-80">
+              Dile qué no te gusta o pide ideas
+            </span>
+          </Link>
+          <Link to="/favorites" className="rounded-2xl bg-arena px-4 py-3 font-medium">
+            Inspiración
+            <span className="block text-xs font-normal opacity-70">
+              Pinterest, redes o tus fotos
+            </span>
+          </Link>
+        </div>
       )}
 
       {total > 0 && (
@@ -318,6 +337,47 @@ export function ClosetPage() {
               </li>
             );
           })}
+          {cats.data?.map((c) => {
+            const first = garments.data?.find(
+              (g) => g.customCategoryId === c.id && (g.thumbUrl ?? g.photoUrl),
+            );
+            const cover = first?.thumbUrl ?? first?.photoUrl;
+            const n = garments.data
+              ? garments.data.filter((g) => g.customCategoryId === c.id).length
+              : c.count;
+            return (
+              <li key={c.id}>
+                <Link
+                  to={`/closet/k/${c.id}`}
+                  className="relative block overflow-hidden rounded-2xl bg-arena p-4 active:scale-[0.98]"
+                >
+                  {cover && (
+                    <img
+                      crossOrigin="anonymous"
+                      src={cover}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover opacity-25"
+                    />
+                  )}
+                  <span className="relative text-xs font-semibold text-camel">
+                    {CATEGORY_PREFIX[c.base]}
+                  </span>
+                  <p className="relative mt-1 text-sm font-medium">{c.name}</p>
+                  <p className="relative mt-2 text-xs opacity-60">
+                    {n} {n === 1 ? "prenda" : "prendas"}
+                  </p>
+                </Link>
+              </li>
+            );
+          })}
+          <li>
+            <Link
+              to="/closet/categories"
+              className="flex h-full min-h-24 items-center justify-center rounded-2xl border-2 border-dashed border-arena p-4 text-sm font-medium opacity-80"
+            >
+              + Nueva categoría
+            </Link>
+          </li>
         </ul>
       )}
 

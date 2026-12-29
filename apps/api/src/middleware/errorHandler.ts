@@ -13,6 +13,18 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       .json({ error: { code: "validation", message: "Datos inválidos", issues: err.issues } });
     return;
   }
+  // La cuenta de la IA sin saldo o en su tope mensual (Anthropic responde 400/429 con este texto).
+  const msg = err instanceof Error ? err.message : "";
+  if (/usage limits|credit balance/i.test(msg)) {
+    console.error("[ai] cuenta sin saldo o en su tope:", msg.slice(0, 200));
+    res.status(503).json({
+      error: {
+        code: "ai_unavailable",
+        message: "La IA no está disponible en este momento (tope de la cuenta). Intenta más tarde.",
+      },
+    });
+    return;
+  }
   console.error(err);
   res.status(500).json({ error: { code: "internal", message: "Algo falló de nuestro lado" } });
 };

@@ -1,3 +1,4 @@
+import { useCategories } from "./categories.ts";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -44,6 +45,10 @@ export function AddGarmentsPage() {
   const [category, setCategory] = useState<GarmentCategory>(
     GARMENT_CATEGORIES.includes(initial as GarmentCategory) ? (initial as GarmentCategory) : "TOP",
   );
+  // Categoría propia ("Buzos tejidos"): manda su tipo base.
+  const [customId, setCustomId] = useState<string | null>(params.get("k"));
+  const cats = useCategories();
+  const custom = cats.data?.find((c) => c.id === customId);
   const [items, setItems] = useState<Item[]>([]);
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -171,7 +176,8 @@ export function AddGarmentsPage() {
           const { results } = await createGarments(
             group.map((i) => ({
               photoPath: paths.get(i.id)!,
-              category,
+              category: custom?.base ?? category,
+              ...(custom ? { customCategoryId: custom.id } : {}),
               ...(i.name.trim() ? { name: i.name.trim() } : {}),
               ...(extraPaths.get(i.id)?.length ? { extraPhotoPaths: extraPaths.get(i.id) } : {}),
             })),
@@ -221,14 +227,35 @@ export function AddGarmentsPage() {
             <button
               key={cat}
               type="button"
-              onClick={() => setCategory(cat)}
+              onClick={() => {
+                setCategory(cat);
+                setCustomId(null);
+              }}
               className={`rounded-full px-3.5 py-1.5 text-sm ${
-                cat === category ? "bg-carbon text-hueso" : "bg-arena"
+                cat === category && !custom ? "bg-carbon text-hueso" : "bg-arena"
               }`}
             >
               <span className="font-semibold">{CATEGORY_PREFIX[cat]}</span> {CATEGORY_LABELS[cat]}
             </button>
           ))}
+          {cats.data?.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                setCategory(c.base);
+                setCustomId(c.id);
+              }}
+              className={`rounded-full px-3.5 py-1.5 text-sm ${
+                c.id === customId ? "bg-carbon text-hueso" : "bg-arena"
+              }`}
+            >
+              <span className="font-semibold">{CATEGORY_PREFIX[c.base]}</span> {c.name}
+            </button>
+          ))}
+          <Link to="/closet/categories" className="rounded-full px-3.5 py-1.5 text-sm underline">
+            + Nueva
+          </Link>
         </div>
       </fieldset>
 
@@ -387,7 +414,10 @@ export function AddGarmentsPage() {
           )}
           {done.some((d) => !d.code) &&
             "La IA revisa cada una y le asigna su código en unos segundos. "}
-          <Link to={`/closet/c/${category}`} className="underline">
+          <Link
+            to={custom ? `/closet/k/${custom.id}` : `/closet/c/${category}`}
+            className="underline"
+          >
             Ver
           </Link>
         </p>
@@ -404,7 +434,7 @@ export function AddGarmentsPage() {
             ? "Guardando…"
             : failed > 0 && pending === 0
               ? `Reintentar ${failed}`
-              : `Guardar ${pending + failed || ""} en ${CATEGORY_LABELS[category].toLowerCase()}`}
+              : `Guardar ${pending + failed || ""} en ${(custom?.name ?? CATEGORY_LABELS[category]).toLowerCase()}`}
         </button>
       </div>
     </main>

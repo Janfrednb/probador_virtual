@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
 import { del, get, set } from "idb-keyval";
-import { GARMENT_PHOTOS_CACHE, GARMENT_THUMBS_CACHE } from "./cacheNames.ts";
+import { GARMENT_PHOTOS_CACHE, GARMENT_THUMBS_CACHE, SHARE_CACHE } from "./cacheNames.ts";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const CACHE_KEY = "pv-query-cache";
@@ -32,7 +32,7 @@ const persister = createAsyncStoragePersister({
  * Qué se guarda: datos del usuario, inventario y perfil. Las fotos de cuerpo NO (privacidad y URLs de 10 min).
  * `buster` es el id del usuario: si entra otra cuenta en el mismo equipo, lo guardado se descarta.
  */
-const PERSISTED = new Set(["me", "garments", "garment", "style-profile", "matches"]);
+const PERSISTED = new Set(["me", "garments", "garment", "style-profile", "matches", "categories"]);
 export function persistOptions(userId: string): Omit<PersistQueryClientOptions, "queryClient"> {
   writable = true;
   return {
@@ -53,7 +53,11 @@ export async function clearUserData(): Promise<void> {
   await Promise.allSettled([
     del(CACHE_KEY),
     ...("caches" in globalThis
-      ? [caches.delete(GARMENT_THUMBS_CACHE), caches.delete(GARMENT_PHOTOS_CACHE)]
+      ? [
+          caches.delete(GARMENT_THUMBS_CACHE),
+          caches.delete(GARMENT_PHOTOS_CACHE),
+          caches.delete(SHARE_CACHE),
+        ]
       : []),
   ]);
 }

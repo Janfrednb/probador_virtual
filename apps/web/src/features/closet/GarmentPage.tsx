@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from "react-router";
 import {
   ARCHIVED_STATUSES,
   CATEGORY_LABELS,
+  GARMENT_CATEGORIES,
+  type GarmentCategory,
   FIT_LABELS,
   GARMENT_FITS,
   SETTABLE_STATUSES,
@@ -23,6 +25,7 @@ import {
 import { ReviewCard } from "./ReviewPage.tsx";
 import { CutoutControls } from "../cutout/CutoutControls.tsx";
 import { PhotoStrip } from "./PhotoStrip.tsx";
+import { categoryName, useCategories } from "./categories.ts";
 import { AnalysisBlock } from "../rotation/RotationPage.tsx";
 import { useAnalyze } from "../rotation/rotation.ts";
 
@@ -43,6 +46,7 @@ export function GarmentPage() {
   // 0 = foto principal; 1.. = fotos extra (espalda, detalle).
   const [viewing, setViewing] = useState(0);
   const g = garment.data;
+  const cats = useCategories();
 
   return (
     <main className="mx-auto max-w-md pb-16">
@@ -108,7 +112,7 @@ export function GarmentPage() {
                 </h1>
                 {g.name && <p className="mt-0.5 text-base font-medium">{g.name}</p>}
                 <p className="text-sm opacity-60">
-                  {g.category ? CATEGORY_LABELS[g.category] : "Sin categoría"}
+                  {categoryName(cats.data, g)}
                   {g.subcategory ? ` · ${g.subcategory}` : ""}
                 </p>
               </div>
@@ -193,6 +197,9 @@ export function GarmentPage() {
                   </p>
                 )}
                 {g.notes && <p className="mt-4 text-sm whitespace-pre-line">{g.notes}</p>}
+                {!garment.isPlaceholderData && g.code && !isArchived(g.status) && (
+                  <CategoryPicker g={g} />
+                )}
                 {!garment.isPlaceholderData && g.code && g.status !== "DRAFT" && (
                   <GarmentAnalysis g={g} />
                 )}
@@ -551,6 +558,60 @@ function GarmentAnalysis({ g }: { g: GarmentDetail }) {
         asking={analyze.isPending}
         error={analyze.error?.message}
       />
+    </section>
+  );
+}
+
+/**
+ * Mover la prenda de categoría (p. ej. una chaqueta que quedó como pantalón). Si cambia el
+ * tipo, recibe un código nuevo del nuevo tipo (P7 → Ch3).
+ */
+function CategoryPicker({ g }: { g: GarmentDetail }) {
+  const cats = useCategories();
+  const update = useUpdateGarment(g.id);
+  const value = g.customCategoryId ? `k:${g.customCategoryId}` : `c:${g.category ?? ""}`;
+  const change = (v: string) => {
+    if (v === value) return;
+    const [kind, id] = v.split(":") as ["k" | "c", string];
+    update.mutate(
+      kind === "k"
+        ? { customCategoryId: id }
+        : { customCategoryId: null, category: id as GarmentCategory },
+    );
+  };
+  return (
+    <section className="mt-5 rounded-2xl bg-arena p-3 text-sm">
+      <label className="flex items-center justify-between gap-3">
+        <span className="font-medium">Categoría</span>
+        <select
+          value={value}
+          disabled={update.isPending}
+          onChange={(e) => change(e.target.value)}
+          className="min-w-0 flex-1 rounded-xl bg-hueso px-3 py-2"
+        >
+          {GARMENT_CATEGORIES.map((c) => (
+            <optgroup key={c} label={CATEGORY_LABELS[c]}>
+              <option value={`c:${c}`}>{CATEGORY_LABELS[c]}</option>
+              {cats.data
+                ?.filter((k) => k.base === c)
+                .map((k) => (
+                  <option key={k.id} value={`k:${k.id}`}>
+                    {k.name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <p className="mt-1.5 text-xs opacity-60">
+        {update.isPending
+          ? "Moviendo…"
+          : "Si cambias el tipo (p. ej. de pantalón a chaqueta), recibe un código nuevo. "}
+        <Link to="/closet/categories" className="underline">
+          Crear categoría
+        </Link>
+      </p>
+      {update.isError && <p className="mt-1 text-xs text-terracota">{update.error.message}</p>}
     </section>
   );
 }

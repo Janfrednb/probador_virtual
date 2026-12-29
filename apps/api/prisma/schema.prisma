@@ -119,6 +119,8 @@ enum AlertStatus {
 
 model User {
   id               String      @id @default(uuid()) @db.Uuid
+  /// Preferencias que la persona fija hablando con la IA: { notes[], avoidPairs[], maxRepeat }
+  aiPrefs          Json?
   authId           String      @unique // id de Supabase Auth
   displayName      String?
   heightCm         Int?
@@ -141,25 +143,27 @@ model User {
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
-  styleProfile  StyleProfile?
-  bodyPhotos    BodyPhoto[]
-  garments      Garment[]
-  codeCounters  GarmentCodeCounter[]
-  outfits       Outfit[]
-  tryOnImages   TryOnImage[]
-  swipeEvents   SwipeEvent[]
-  wearLogs      WearLog[]
-  evaluations   Evaluation[]
-  shoppingItems ShoppingItem[]
-  alerts        Alert[]
-  weeklyPlans   WeeklyPlan[]
-  aiCalls       AiCallLog[]
-  jobs          Job[]
-  trips         Trip[]
-  profileDraft  ProfileGeneration?
-  favoriteLooks FavoriteLook[]
-  matchCards    MatchCard[]
-  matchDecks    MatchDeck[]
+  styleProfile     StyleProfile?
+  bodyPhotos       BodyPhoto[]
+  garments         Garment[]
+  closetCategories ClosetCategory[]
+  chatMessages     ChatMessage[]
+  codeCounters     GarmentCodeCounter[]
+  outfits          Outfit[]
+  tryOnImages      TryOnImage[]
+  swipeEvents      SwipeEvent[]
+  wearLogs         WearLog[]
+  evaluations      Evaluation[]
+  shoppingItems    ShoppingItem[]
+  alerts           Alert[]
+  weeklyPlans      WeeklyPlan[]
+  aiCalls          AiCallLog[]
+  jobs             Job[]
+  trips            Trip[]
+  profileDraft     ProfileGeneration?
+  favoriteLooks    FavoriteLook[]
+  matchCards       MatchCard[]
+  matchDecks       MatchDeck[]
 }
 
 model StyleProfile {
@@ -186,15 +190,18 @@ model StyleProfile {
 // 2.14: foto de una pinta que le gusta (propia o de inspiración). La IA reconoce las prendas
 // del inventario; el resumen de gustos va a StyleProfile.learnedTastes.
 model FavoriteLook {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  photoPath String // evaluations/{userId}/{uuid}.webp
-  status    JobStatus @default(PENDING)
-  result    Json? // FavoriteLookResult saneado
-  outfitId  String?   @db.Uuid
-  outfit    Outfit?   @relation(fields: [outfitId], references: [id], onDelete: SetNull)
-  createdAt DateTime  @default(now())
+  id               String     @id @default(uuid()) @db.Uuid
+  userId           String     @db.Uuid
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photoPath        String // evaluations/{userId}/{uuid}.webp
+  status           JobStatus  @default(PENDING)
+  result           Json? // FavoriteLookResult saneado
+  sourceUrl        String? // enlace de donde vino (Pinterest, Instagram...), si se pegó uno
+  recreation       Json? // "armar algo parecido con mi clóset"
+  recreationStatus JobStatus?
+  outfitId         String?    @db.Uuid
+  outfit           Outfit?    @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  createdAt        DateTime   @default(now())
 
   @@index([userId, createdAt])
 }
@@ -243,24 +250,27 @@ model Garment {
   userId String @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  code            String? // C14; null mientras está en DRAFT
-  name            String? // nombre o descripción que pone la persona ("camisa de la boda")
-  category        GarmentCategory?
-  subcategory     String? // camisa oxford, jean recto, tenis bajos...
-  primaryColor    String? // nombre normalizado: "beige", "verde oliva"
-  colorHex        String?
-  secondaryColors String[]
-  pattern         String? // liso, rayas, cuadros...
-  fit             GarmentFit?
-  fabric          String? // tela aparente
-  formality       Int? // 1 (muy casual) a 5 (formal)
-  seasons         String[] // "lluvia", "calor"...
-  usageNotes      String?
-  designDetails   String? // detalles de diseño que da la IA mirando todas las fotos ("espalda descubierta")
-  aiTags          Json? // salida completa del etiquetado (auditoría)
-  tagsSource      TagSource        @default(NONE)
-  tagStatus       JobStatus        @default(PENDING)
-  tagHash         String? // sha256(imagen) + versión de prompt → caché
+  code             String? // C14; null mientras está en DRAFT
+  name             String? // nombre o descripción que pone la persona ("camisa de la boda")
+  category         GarmentCategory?
+  /// Categoría propia de la persona ("Buzos tejidos"); `category` sigue siendo el tipo base.
+  customCategoryId String?          @db.Uuid
+  customCategory   ClosetCategory?  @relation(fields: [customCategoryId], references: [id], onDelete: SetNull)
+  subcategory      String? // camisa oxford, jean recto, tenis bajos...
+  primaryColor     String? // nombre normalizado: "beige", "verde oliva"
+  colorHex         String?
+  secondaryColors  String[]
+  pattern          String? // liso, rayas, cuadros...
+  fit              GarmentFit?
+  fabric           String? // tela aparente
+  formality        Int? // 1 (muy casual) a 5 (formal)
+  seasons          String[] // "lluvia", "calor"...
+  usageNotes       String?
+  designDetails    String? // detalles de diseño que da la IA mirando todas las fotos ("espalda descubierta")
+  aiTags           Json? // salida completa del etiquetado (auditoría)
+  tagsSource       TagSource        @default(NONE)
+  tagStatus        JobStatus        @default(PENDING)
+  tagHash          String? // sha256(imagen) + versión de prompt → caché
 
   brand       String?
   size        String?
@@ -290,6 +300,7 @@ model Garment {
   wearLogItems WearLogItem[]
 
   @@unique([userId, code])
+  @@index([customCategoryId])
   @@index([userId, category, status])
   @@index([userId, lastWornAt])
   @@index([tagHash])
@@ -629,4 +640,32 @@ model TripDay {
 
   @@unique([tripId, dayIndex])
   @@index([outfitId])
+}
+
+// Categorías propias (ajustes antes de la Fase 5): la persona crea "Buzos tejidos" y elige su
+// tipo base (arriba, abajo, chaqueta...). El armado de pintas usa el tipo base.
+model ClosetCategory {
+  id        String          @id @default(uuid()) @db.Uuid
+  userId    String          @db.Uuid
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  base      GarmentCategory
+  createdAt DateTime        @default(now())
+
+  garments Garment[]
+
+  @@unique([userId, name])
+}
+
+// Chat con la IA: un hilo por persona. payload = pintas sugeridas y acciones propuestas.
+model ChatMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String // user | assistant
+  text      String
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

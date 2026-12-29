@@ -490,7 +490,13 @@ function DetailSheet({ card, onClose }: { card: MatchCard; onClose: () => void }
             </li>
           ))}
         </ul>
-        <button onClick={onClose} className="mt-5 w-full rounded-full bg-carbon py-3 text-hueso">
+        <Link
+          to={`/chat?outfit=${card.outfitId}`}
+          className="mt-5 block w-full rounded-full bg-arena py-3 text-center text-sm font-medium"
+        >
+          Comentar esta pinta con la IA
+        </Link>
+        <button onClick={onClose} className="mt-2 w-full rounded-full bg-carbon py-3 text-hueso">
           Cerrar
         </button>
       </motion.div>

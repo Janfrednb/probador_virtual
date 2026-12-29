@@ -20,6 +20,8 @@ import { createFavoritesRouter } from "./modules/favorites/router.ts";
 import { createMatchesRouter } from "./modules/matches/router.ts";
 import { createWeeksRouter } from "./modules/week/router.ts";
 import { createRotationRouter, createWearRouter } from "./modules/rotation/router.ts";
+import { createCategoriesRouter } from "./modules/categories/router.ts";
+import { createChatRouter } from "./modules/chat/router.ts";
 
 export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?: AuthAdmin } = {}) {
   const supabase = { supabaseUrl: env.SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY };
@@ -56,6 +58,8 @@ export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?:
   v1.use("/weeks", requireConsent, createWeeksRouter(storage));
   v1.use("/wear", requireConsent, createWearRouter(storage));
   v1.use("/rotation", requireConsent, createRotationRouter(storage));
+  v1.use("/categories", requireConsent, createCategoriesRouter());
+  v1.use("/chat", requireConsent, createChatRouter(storage));
   app.use("/v1", v1);
 
   app.use((_req, res) => {

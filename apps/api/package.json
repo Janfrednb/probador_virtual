@@ -35,6 +35,7 @@
     "smoke:matches": "tsx --env-file-if-exists=.env scripts/smoke-matches.ts",
     "smoke:week": "tsx --env-file-if-exists=.env scripts/smoke-week.ts",
     "smoke:rotation": "tsx --env-file-if-exists=.env scripts/smoke-rotation.ts",
+    "smoke:chat": "tsx --env-file-if-exists=.env scripts/smoke-chat.ts",
     "eval:tagging": "tsx --env-file-if-exists=.env scripts/eval-tagging.ts",
     "eval:outfits": "tsx --env-file-if-exists=.env scripts/eval-outfits.ts"
   },

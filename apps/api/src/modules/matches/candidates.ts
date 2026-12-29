@@ -113,6 +113,14 @@ function fitsClimate(g: MatchGarment, climate: MatchFilters["climate"]): boolean
 export function breaksRules(garments: MatchGarment[], rules: MatchRule[]): boolean {
   for (const r of rules) {
     if (r.activa === false) continue;
+    if (r.tipo === "no_combinar_prendas") {
+      // Pedido en el chat: estas dos prendas nunca juntas (por id).
+      const a = r.params.find((p) => p.clave === "a")?.valor;
+      const b = r.params.find((p) => p.clave === "b")?.valor;
+      if (a && b && garments.some((g) => g.id === a) && garments.some((g) => g.id === b))
+        return true;
+      continue;
+    }
     const value = r.params.find((p) => p.valor)?.valor ?? "";
     if (!value) continue;
     if (r.tipo === "max_un_tono_de_familia") {

@@ -23,7 +23,9 @@ export type AiTask =
   | "favorite_outfits"
   | "matches"
   | "plan_week"
-  | "analyze_garment";
+  | "analyze_garment"
+  | "chat"
+  | "recreate_look";
 
 export type AiEffort = "low" | "medium" | "high";
 

@@ -10,7 +10,15 @@ export function ReviewPage() {
   const review = useReview();
   const confirm = useConfirmGarments();
   const items = review.data ?? [];
-  const withSuggestion = items.filter((g) => g.suggestedCategory);
+  // En bloque solo las que la IA ve con mucha seguridad y con buena foto; las dudosas, una a una
+  // (así una chaqueta doblada no termina en pantalones por un toque).
+  const withSuggestion = items.filter(
+    (g) =>
+      g.suggestedCategory &&
+      g.suggestedCategory !== g.category &&
+      (g.confidence ?? 0) >= 0.85 &&
+      g.photoProblems.length === 0,
+  );
 
   return (
     <main className="mx-auto max-w-md px-5 pt-6 pb-16">
@@ -43,7 +51,7 @@ export function ReviewPage() {
               }
               className="mt-5 w-full rounded-full bg-carbon py-3 text-sm font-medium text-hueso disabled:opacity-50"
             >
-              Aceptar las {withSuggestion.length} sugerencias de la IA
+              Aceptar las {withSuggestion.length} en que la IA está segura
             </button>
           )}
           <ul className="mt-5 space-y-4">

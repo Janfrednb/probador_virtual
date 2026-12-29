@@ -45,6 +45,18 @@ export default defineConfig(({ mode }) => {
           scope: "/",
           display: "standalone",
           orientation: "portrait",
+          // Compartir desde Pinterest, Instagram o la galería → Inspiración (src/sw.ts).
+          share_target: {
+            action: "/share-target",
+            method: "POST",
+            enctype: "multipart/form-data",
+            params: {
+              title: "title",
+              text: "text",
+              url: "url",
+              files: [{ name: "images", accept: ["image/*"] }],
+            },
+          },
           background_color: "#F5F1EA",
           theme_color: "#F5F1EA",
           icons: [

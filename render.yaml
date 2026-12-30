@@ -35,3 +35,5 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY # IA (Fase 2); se pone a mano en el panel de Render
         sync: false
+      - key: ACCESS_CODE # código de acceso de la casa para crear cuenta o cambiar contraseña
+        sync: false

@@ -17,6 +17,7 @@ import { jobsRouter } from "./modules/jobs/router.ts";
 import { createTripsRouter } from "./modules/trips/router.ts";
 import { createEvaluationsRouter } from "./modules/evaluations/router.ts";
 import { createHairRouter } from "./modules/hair/router.ts";
+import { createAccessRouter } from "./modules/access/access.ts";
 import { createFavoritesRouter } from "./modules/favorites/router.ts";
 import { createMatchesRouter } from "./modules/matches/router.ts";
 import { createWeeksRouter } from "./modules/week/router.ts";
@@ -41,6 +42,9 @@ export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?:
     // ai: solo si hay llave configurada (sí/no); nunca se expone la llave.
     res.json({ ok: true, ai: Boolean(process.env.ANTHROPIC_API_KEY) });
   });
+
+  // Sin sesión: crear la cuenta o cambiar la contraseña con el código de acceso.
+  app.use("/auth", createAccessRouter({ authAdmin, accessCode: () => process.env.ACCESS_CODE }));
 
   const v1 = express.Router();
   v1.use(

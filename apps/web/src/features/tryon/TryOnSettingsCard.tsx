@@ -11,7 +11,8 @@ export function TryOnSettingsCard() {
   const q = useTryOnSettings();
   const update = useUpdateTryOnSettings();
   const s = q.data;
-  if (!s) return null;
+  // Dormida (Fase 6 sin proveedor configurado): no se muestra para no confundir.
+  if (!s?.available) return null;
   return (
     <section className="mt-3 rounded-2xl bg-arena p-4 text-sm">
       <div className="flex items-start justify-between gap-3">

@@ -38,6 +38,7 @@
     "smoke:chat": "tsx --env-file-if-exists=.env scripts/smoke-chat.ts",
     "smoke:shopping": "tsx --env-file-if-exists=.env scripts/smoke-shopping.ts",
     "smoke:tryon": "tsx --env-file-if-exists=.env scripts/smoke-tryon.ts",
+    "smoke:hair": "tsx --env-file-if-exists=.env scripts/smoke-hair.ts",
     "eval:tagging": "tsx --env-file-if-exists=.env scripts/eval-tagging.ts",
     "eval:outfits": "tsx --env-file-if-exists=.env scripts/eval-outfits.ts"
   },

@@ -124,3 +124,11 @@ Las estimaciones son para una persona a medio tiempo y sirven solo como orden de
 
 - Análisis con fotos de cara, tarjeta "para el barbero", historial de fotos con comparación.
 - **Terminado cuando:** la tarjeta para el barbero se puede mostrar a pantalla completa y compartir como imagen.
+
+**Hecho (2026-12-30):**
+- *Análisis* (`modules/hair`, prompt `hair-beard@1`, solo Claude: sin costo extra): fotos de cara de frente (y de perfil, opcional) y "qué buscas"; forma de cara, textura y densidad, barba si aplica (si no hay barba, p. ej. Diana, queda en null), 2 cortes con instrucciones exactas y frase para pedirlo, peinado diario y mantenimiento. Sin medicamentos ni procedimientos.
+- *Tarjeta para el barbero*: a pantalla completa con letra grande, opción 1 o 2, y "Compartir como imagen" (PNG dibujado en el celular, sin tus fotos; si el navegador no comparte, se descarga).
+- *Historial y antes/después*: cada análisis es una Evaluation `HAIR_BEARD` con sus fotos; el siguiente recibe la foto anterior, la IA compara y la app las muestra lado a lado. Se puede borrar un análisis con sus fotos.
+- Pruebas: `smoke:hair` (IA real, caras dibujadas) y `e2e:hair` (Chrome).
+
+**Fase 6 dormida (2026-12-30):** la Fase 6 requiere pagar fal.ai aparte (Claude no genera imágenes); con 3-4 pintas al día serían ≈ US$13-47 al mes por persona. Se decidió dejarla dormida: sin `FAL_KEY` no se muestra ni cuesta nada; el probador sigue con el collage.

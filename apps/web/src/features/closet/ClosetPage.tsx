@@ -148,6 +148,18 @@ export function ClosetPage() {
             </span>
             <span aria-hidden>→</span>
           </Link>
+          <Link
+            to="/hair"
+            className="col-span-2 flex items-center justify-between rounded-2xl bg-arena px-4 py-3 font-medium"
+          >
+            <span>
+              Pelo y barba
+              <span className="block text-xs font-normal opacity-70">
+                Tu corte, la tarjeta para el barbero y el antes y después
+              </span>
+            </span>
+            <span aria-hidden>→</span>
+          </Link>
         </div>
       )}
 

@@ -34,6 +34,8 @@ import { StatsPage } from "../features/rotation/StatsPage.tsx";
 import { CategoriesPage } from "../features/closet/CategoriesPage.tsx";
 import { ChatPage } from "../features/chat/ChatPage.tsx";
 import { ShoppingPage } from "../features/shopping/ShoppingPage.tsx";
+import { HairPage } from "../features/hair/HairPage.tsx";
+import { HairResultPage } from "../features/hair/HairResultPage.tsx";
 import { CheckPage, CheckResultPage } from "../features/shopping/CheckPage.tsx";
 
 export function App() {
@@ -169,6 +171,22 @@ export function App() {
               element={
                 <RequireOnboarding>
                   <StatsPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/hair"
+              element={
+                <RequireOnboarding>
+                  <HairPage />
+                </RequireOnboarding>
+              }
+            />
+            <Route
+              path="/hair/:id"
+              element={
+                <RequireOnboarding>
+                  <HairResultPage />
                 </RequireOnboarding>
               }
             />

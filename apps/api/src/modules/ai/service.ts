@@ -27,7 +27,8 @@ export type AiTask =
   | "chat"
   | "recreate_look"
   | "shopping_gaps"
-  | "buy_filter";
+  | "buy_filter"
+  | "hair_beard";
 
 export type AiEffort = "low" | "medium" | "high";
 

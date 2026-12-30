@@ -16,6 +16,7 @@ import { createAuthAdmin, type AuthAdmin } from "./lib/authAdmin.ts";
 import { jobsRouter } from "./modules/jobs/router.ts";
 import { createTripsRouter } from "./modules/trips/router.ts";
 import { createEvaluationsRouter } from "./modules/evaluations/router.ts";
+import { createHairRouter } from "./modules/hair/router.ts";
 import { createFavoritesRouter } from "./modules/favorites/router.ts";
 import { createMatchesRouter } from "./modules/matches/router.ts";
 import { createWeeksRouter } from "./modules/week/router.ts";
@@ -55,6 +56,7 @@ export function createApp(env: Env, deps: { storage?: StorageClient; authAdmin?:
   v1.use("/jobs", jobsRouter);
   v1.use("/trips", requireConsent, createTripsRouter(storage));
   v1.use("/evaluations", requireConsent, createEvaluationsRouter(storage));
+  v1.use("/hair", requireConsent, createHairRouter(storage));
   v1.use("/favorites", requireConsent, createFavoritesRouter(storage));
   v1.use("/matches", requireConsent, createMatchesRouter(storage));
   v1.use("/weeks", requireConsent, createWeeksRouter(storage));

@@ -15,6 +15,7 @@ const TASK_LABELS: Record<string, string> = {
   recreate_look: "Inspiración",
   shopping_gaps: "Lista de compras",
   buy_filter: "¿Lo compro?",
+  hair_beard: "Pelo y barba",
 };
 
 /** Uso de la IA (2.13): cuántas veces hoy frente al tope y costo estimado del mes. */

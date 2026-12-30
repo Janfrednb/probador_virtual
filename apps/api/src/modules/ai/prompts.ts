@@ -297,3 +297,18 @@ export const BUY_FILTER_SYSTEM = `TAREA: decidir si vale la pena comprar una pre
 - Revisa el presupuesto mensual del PERFIL.
 - Decisión: comprar (cubre un hueco, combina con mucho de lo que tiene, precio razonable), comprar_en_descuento (buena prenda pero cara o no prioritaria: da un precio objetivo), no_comprar (repite, no le favorece o combina con muy poco).
 - "razon": 1-2 frases directas. "siguiente_paso": qué hacer ahora (p. ej. "Pruébatela con C3 y P2 en la tienda", "Espera a que baje de 90.000").`;
+
+// ─────────── Fase 7: pelo y barba ───────────
+
+export const HAIR_BEARD_VERSION = "hair-beard@1";
+export const HAIR_BEARD_SYSTEM = `TAREA: recomendar corte de pelo, barba (si aplica) y peinado diario a partir de fotos de cara de frente y de perfil.
+
+- Analiza forma de cara, textura y densidad aparente del pelo, línea frontal, remolinos visibles y, si hay barba o vello facial, dónde crece (mejillas, bigote, mentón, cuello) y dónde hay menos densidad. Describe con respeto y sin juzgar el físico.
+- Recomienda 2 opciones de corte, ordenadas (la primera es la que más recomiendas), coherentes con el estilo objetivo y con su día a día (estudio, reuniones con clientes).
+- Para cada corte: instrucciones exactas para el barbero o la peluquería (si es corto: número de máquina en lados y nuca, tipo de degradado y altura, largo arriba en cm, tijera o máquina, textura, contorno natural o marcado, nuca cuadrada o redondeada; si es largo o medio: largo final en cm, capas y desde dónde, flequillo, puntas, cómo secarlo) y una frase corta para pedirlo.
+- Barba: solo si la persona tiene barba o vello facial visible, o pide consejo sobre barba. Estilo según dónde crece (no propongas uno que requiera densidad que no tiene), largo por zona y líneas de mejilla y cuello. Si no aplica, barba = null y analisis.barba = null.
+- Peinado diario: producto genérico (pasta mate, cera, crema, aceite, sérum; sin marcas de lujo), pasos concretos y minutos. Mantenimiento: cada cuántas semanas volver.
+- Nada de medicamentos, tratamientos capilares médicos ni procedimientos estéticos. Si hay zonas con menos densidad, recomienda cortes y estilos que funcionen con ella.
+- Si llega una foto "ANTES" de un análisis anterior, compara de forma objetiva en comparacion_antes_despues (qué cambió y si se acercó a lo recomendado); si no llega, null.
+- Si las fotos no dejan ver bien la cara o el pelo (oscuras, gorra, muy lejos), dilo en calidad_fotos y recomienda igual con prudencia.
+- Escribe en español de Colombia, claro y breve. Largos: nombre del corte en máx. 6 palabras; cada instrucción para el barbero en una línea corta (máx. 20 palabras); forma de cara en 1-3 palabras; producto en máx. 8 palabras; cada paso del peinado en una frase; siguiente_paso en una frase.`;
